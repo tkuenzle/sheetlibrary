@@ -1,0 +1,208 @@
+// Adds songs to the photo test set: a checkout of the private repo that holds
+// real songbook photos and the sheet each song should give. scripts/
+// photo-test-set.ts runs it. See openspec/specs/photo-test-set.
+//
+// songs/<slug>/expected.json  the sheet as stored when the song was added
+// songs/<slug>/photos/01.heic the photos as taken, in page order
+import { execFileSync } from "node:child_process";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { extname, join } from "node:path";
+
+import { checkEnvelope, ID_ALPHABET, ID_LENGTH, type Sheet } from "chordsheet";
+
+const SONGS = "songs";
+const EXPECTED = "expected.json";
+const PHOTOS = "photos";
+
+export function isSheetId(id: string): boolean {
+  if (id.length !== ID_LENGTH) return false;
+  for (let i = 0; i < id.length; i++) {
+    if (!ID_ALPHABET.includes(id.charAt(i))) return false;
+  }
+  return true;
+}
+
+// The one query the script sends: a sheet by its id. wrangler takes the query
+// as text, so the id goes in only once it is a sheet id, whose characters
+// can't end the string.
+export function sheetQuery(id: string): string {
+  if (!isSheetId(id)) throw new Error(`Not a sheet id: ${id}`);
+  return `SELECT "id", "revision", "title", "artist", "content" FROM "sheet" WHERE "id" = '${id}'`;
+}
+
+interface SheetRow {
+  id: string;
+  revision: number;
+  title: string;
+  artist: string | null;
+  content: string;
+}
+
+// Reads what `wrangler d1 execute --json` prints for sheetQuery: the sheet as
+// the app reads it, unchecked, or null when no sheet has that id.
+export function sheetFromOutput(output: string): unknown {
+  const [result] = JSON.parse(output) as { results: SheetRow[] }[];
+  const row = result?.results[0];
+  if (!row) return null;
+  return {
+    id: row.id,
+    revision: row.revision,
+    title: row.title,
+    ...(row.artist === null ? {} : { artist: row.artist }),
+    content: JSON.parse(row.content) as unknown,
+  };
+}
+
+// A folder name from a title: "Drüü Könige" gives "druu-konige".
+export function slugOf(title: string): string {
+  const slug = title
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return slug || "song";
+}
+
+// The folder of the song with this sheet id, found by its expected sheet, so a
+// changed title still finds it.
+export function findSong(testSet: string, id: string): string | undefined {
+  const songs = join(testSet, SONGS);
+  if (!existsSync(songs)) return undefined;
+  return readdirSync(songs).find((name) => {
+    const file = join(songs, name, EXPECTED);
+    if (name.startsWith(".") || !existsSync(file)) return false;
+    const sheet = JSON.parse(readFileSync(file, "utf8")) as { id?: unknown };
+    return sheet.id === id;
+  });
+}
+
+// A folder for a new song: its slug, or with the start of its id if another
+// song has that slug.
+function newFolder(testSet: string, sheet: Sheet): string {
+  const slug = slugOf(sheet.title);
+  for (const name of [slug, `${slug}-${sheet.id.slice(0, 4)}`]) {
+    if (!existsSync(join(testSet, SONGS, name))) return name;
+  }
+  return `${slug}-${sheet.id}`;
+}
+
+// The photos' names in the song's folder: their page number and their
+// extension in lowercase, which the LFS rules expect.
+export function photoNames(photos: string[]): string[] {
+  return photos.map(
+    (photo, i) =>
+      `${String(i + 1).padStart(2, "0")}${extname(photo).toLowerCase()}`,
+  );
+}
+
+// Throws unless git would store each path, relative to the test set, with
+// Git LFS: a rule must match it, and Git LFS must be set up, or git stores
+// the file as it is.
+export function checkLfs(testSet: string, paths: string[]): void {
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-C", testSet, ...args], { encoding: "utf8" });
+  let filter = "";
+  try {
+    filter = git("config", "--get", "filter.lfs.process");
+  } catch {
+    // Exits with 1 when the setting is missing.
+  }
+  if (!filter.trim()) {
+    throw new Error("Git LFS isn't set up. Run `git lfs install` first.");
+  }
+  const fields = git("check-attr", "-z", "filter", "--", ...paths).split("\0");
+  const without: string[] = [];
+  for (let i = 0; i + 2 < fields.length; i += 3) {
+    if (fields[i + 2] !== "lfs") without.push(fields[i] ?? "");
+  }
+  if (without.length > 0) {
+    throw new Error(
+      `The test set doesn't store these with Git LFS: ${without.join(", ")}`,
+    );
+  }
+}
+
+export interface AddedSong {
+  folder: string;
+  sheet: Sheet;
+  photos: string[];
+  replaced: boolean;
+}
+
+// Adds the song, or replaces its expected sheet and photos if it is in the
+// test set already. Checks everything before it writes, and swaps the new
+// folder in at the end, so a failure leaves the song as it was.
+export function addSong(
+  testSet: string,
+  value: unknown,
+  photos: string[],
+): AddedSong {
+  const problems = checkEnvelope(value);
+  if (problems.length > 0) {
+    const lines = problems.map(
+      (p) => `- ${p.field ? `${p.field}: ` : ""}${p.message}`,
+    );
+    throw new Error(`The sheet isn't valid:\n${lines.join("\n")}`);
+  }
+  const sheet = value as Sheet;
+  if (photos.length === 0) {
+    throw new Error("Give the song's photos, in page order.");
+  }
+  for (const photo of photos) {
+    if (!statSync(photo, { throwIfNoEntry: false })?.isFile()) {
+      throw new Error(`Not a file: ${photo}`);
+    }
+  }
+  const existing = findSong(testSet, sheet.id);
+  const folder = existing ?? newFolder(testSet, sheet);
+  const names = photoNames(photos);
+  checkLfs(
+    testSet,
+    names.map((name) => `${SONGS}/${folder}/${PHOTOS}/${name}`),
+  );
+
+  const songs = join(testSet, SONGS);
+  const target = join(songs, folder);
+  const staged = join(songs, `.${folder}.new`);
+  const old = join(songs, `.${folder}.old`);
+  rmSync(staged, { recursive: true, force: true });
+  try {
+    mkdirSync(join(staged, PHOTOS), { recursive: true });
+    writeFileSync(
+      join(staged, EXPECTED),
+      `${JSON.stringify(sheet, null, 2)}\n`,
+    );
+    names.forEach((name, i) => {
+      copyFileSync(photos[i] ?? "", join(staged, PHOTOS, name));
+    });
+  } catch (error) {
+    rmSync(staged, { recursive: true, force: true });
+    throw error;
+  }
+  if (existing) {
+    rmSync(old, { recursive: true, force: true });
+    renameSync(target, old);
+    renameSync(staged, target);
+    // Anything else in the folder, such as prepared photos (#110), stays.
+    for (const name of readdirSync(old)) {
+      if (name !== EXPECTED && name !== PHOTOS) {
+        renameSync(join(old, name), join(target, name));
+      }
+    }
+    rmSync(old, { recursive: true });
+  } else {
+    renameSync(staged, target);
+  }
+  return { folder, sheet, photos: names, replaced: existing !== undefined };
+}

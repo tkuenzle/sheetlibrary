@@ -1,0 +1,231 @@
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import {
+  addSong,
+  findSong,
+  isSheetId,
+  photoNames,
+  sheetFromOutput,
+  sheetQuery,
+  slugOf,
+} from "./test-set";
+
+// A made-up sheet: the test set's songs are under copyright and stay out of
+// this repo.
+function sheet(fields: Record<string, unknown> = {}) {
+  return {
+    id: "k3X9vQ2mLp7a",
+    revision: 3,
+    title: "Morning Song",
+    content: {
+      format: "chordsheet",
+      version: 1,
+      sections: [{ lines: [{ text: "Here comes the morning", chords: [] }] }],
+    },
+    ...fields,
+  };
+}
+
+const dirs: string[] = [];
+
+function tempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), "photo-test-set-"));
+  dirs.push(dir);
+  return dir;
+}
+
+// A test set like the private repo: a git repo with LFS rules for photos.
+function testSet({ lfs = true } = {}): string {
+  const dir = tempDir();
+  execFileSync("git", ["init", "-q", dir]);
+  writeFileSync(
+    join(dir, ".gitattributes"),
+    "*.heic filter=lfs diff=lfs merge=lfs -text\n*.jpg filter=lfs diff=lfs merge=lfs -text\n",
+  );
+  if (lfs) {
+    execFileSync("git", [
+      "-C",
+      dir,
+      "config",
+      "filter.lfs.process",
+      "git-lfs filter-process",
+    ]);
+  }
+  return dir;
+}
+
+function photos(...names: string[]): string[] {
+  const dir = tempDir();
+  return names.map((name, i) => {
+    const file = join(dir, name);
+    writeFileSync(file, `photo ${String(i + 1)}`);
+    return file;
+  });
+}
+
+function song(set: string, folder: string) {
+  const dir = join(set, "songs", folder);
+  return {
+    expected: JSON.parse(
+      readFileSync(join(dir, "expected.json"), "utf8"),
+    ) as unknown,
+    photos: readdirSync(join(dir, "photos")),
+  };
+}
+
+// Only the settings each test makes, not the machine's: whether Git LFS is
+// set up must not depend on who runs the tests.
+let config: string;
+beforeAll(() => {
+  config = mkdtempSync(join(tmpdir(), "photo-test-set-config-"));
+  writeFileSync(join(config, "gitconfig"), "");
+  process.env.GIT_CONFIG_GLOBAL = join(config, "gitconfig");
+  process.env.GIT_CONFIG_NOSYSTEM = "1";
+});
+
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true });
+});
+
+afterAll(() => {
+  rmSync(config, { recursive: true });
+});
+
+describe("Reading production", () => {
+  it("queries a sheet by its id", () => {
+    expect(sheetQuery("k3X9vQ2mLp7a")).toBe(
+      `SELECT "id", "revision", "title", "artist", "content" FROM "sheet" WHERE "id" = 'k3X9vQ2mLp7a'`,
+    );
+  });
+
+  it("refuses an id that isn't a sheet id", () => {
+    expect(isSheetId("abc'; drop12")).toBe(false);
+    expect(() => sheetQuery("abc'; drop")).toThrow("Not a sheet id");
+  });
+
+  it("reads wrangler's output into a sheet", () => {
+    const row = {
+      ...sheet(),
+      artist: null,
+      content: JSON.stringify(sheet().content),
+    };
+    expect(sheetFromOutput(JSON.stringify([{ results: [row] }]))).toEqual(
+      sheet(),
+    );
+  });
+
+  it("reads no sheet when none has the id", () => {
+    expect(sheetFromOutput(JSON.stringify([{ results: [] }]))).toBeNull();
+  });
+});
+
+describe("Folders and photos", () => {
+  it("names a folder after the title", () => {
+    expect(slugOf("Drüü Könige")).toBe("druu-konige");
+    expect(slugOf("I Just Can't Wait to Be King")).toBe(
+      "i-just-can-t-wait-to-be-king",
+    );
+    expect(slugOf("¿?")).toBe("song");
+  });
+
+  it("numbers photos in page order, with the extension in lowercase", () => {
+    expect(photoNames(["/a/IMG_7.HEIC", "/b/scan.jpg"])).toEqual([
+      "01.heic",
+      "02.jpg",
+    ]);
+  });
+});
+
+describe("Adding a song", () => {
+  it("writes the expected sheet and the photos as given", () => {
+    const set = testSet();
+    const files = photos("IMG_1.HEIC", "IMG_2.HEIC", "IMG_3.HEIC");
+    const added = addSong(set, sheet(), files);
+    expect(added).toMatchObject({ folder: "morning-song", replaced: false });
+    const { expected, photos: names } = song(set, "morning-song");
+    expect(expected).toEqual(sheet());
+    expect(names).toEqual(["01.heic", "02.heic", "03.heic"]);
+    expect(
+      readFileSync(join(set, "songs/morning-song/photos/02.heic"), "utf8"),
+    ).toBe("photo 2");
+  });
+
+  it("refuses a sheet that isn't valid, and writes nothing", () => {
+    const set = testSet();
+    expect(() =>
+      addSong(set, sheet({ title: undefined }), photos("1.heic")),
+    ).toThrow("title: Sheet has no title");
+    expect(existsSync(join(set, "songs"))).toBe(false);
+  });
+
+  it("refuses a song without photos", () => {
+    expect(() => addSong(testSet(), sheet(), [])).toThrow("photos");
+  });
+
+  it("refuses a photo without an LFS rule, and leaves the song as it was", () => {
+    const set = testSet();
+    addSong(set, sheet(), photos("1.heic"));
+    expect(() =>
+      addSong(set, sheet({ revision: 4 }), photos("1.heic", "2.png")),
+    ).toThrow("songs/morning-song/photos/02.png");
+    expect(song(set, "morning-song")).toEqual({
+      expected: sheet(),
+      photos: ["01.heic"],
+    });
+  });
+
+  it("refuses photos when Git LFS isn't set up", () => {
+    expect(() =>
+      addSong(testSet({ lfs: false }), sheet(), photos("1.heic")),
+    ).toThrow("git lfs install");
+  });
+
+  it("gives a new song another folder when its slug is taken", () => {
+    const set = testSet();
+    addSong(set, sheet(), photos("1.heic"));
+    const other = sheet({ id: "Zq81mmNb0x_c" });
+    expect(addSong(set, other, photos("1.heic")).folder).toBe(
+      "morning-song-Zq81",
+    );
+  });
+});
+
+describe("Adding a song again", () => {
+  it("replaces the expected sheet and photos in the same folder, after a title change", () => {
+    const set = testSet();
+    addSong(set, sheet(), photos("1.heic", "2.heic"));
+    const renamed = sheet({ revision: 5, title: "Evening Song" });
+    const added = addSong(set, renamed, photos("1.jpg"));
+    expect(added).toMatchObject({ folder: "morning-song", replaced: true });
+    expect(findSong(set, "k3X9vQ2mLp7a")).toBe("morning-song");
+    expect(song(set, "morning-song")).toEqual({
+      expected: renamed,
+      photos: ["01.jpg"],
+    });
+    expect(readdirSync(join(set, "songs"))).toEqual(["morning-song"]);
+  });
+
+  it("keeps the song's other folders, such as prepared photos", () => {
+    const set = testSet();
+    addSong(set, sheet(), photos("1.heic"));
+    mkdirSync(join(set, "songs/morning-song/prep-opencv"));
+    writeFileSync(join(set, "songs/morning-song/prep-opencv/01.jpg"), "prep");
+    addSong(set, sheet({ revision: 4 }), photos("1.heic"));
+    expect(
+      readFileSync(join(set, "songs/morning-song/prep-opencv/01.jpg"), "utf8"),
+    ).toBe("prep");
+  });
+});

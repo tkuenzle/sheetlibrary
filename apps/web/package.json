@@ -12,7 +12,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "auth-migration": "node scripts/auth-migration.ts",
-    "font-widths": "node scripts/font-widths.ts"
+    "font-widths": "node scripts/font-widths.ts",
+    "photo-test-set": "node scripts/photo-test-set.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.4.0",
