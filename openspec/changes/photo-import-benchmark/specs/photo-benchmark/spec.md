@@ -1,0 +1,82 @@
+# Spec Delta
+
+## Purpose
+
+Scores photo import answers against the photo test set, so a change to the model, the prompt or the photos shows as a number that went up or down.
+
+## ADDED Requirements
+
+### Requirement: A score from 0 to 100
+Each answer SHALL get a score of 100 × (1 − cost of its mistakes / cost of an empty answer), kept between 0 and 100. The answer SHALL be read as the app reads it, and compared with the song's expected sheet.
+
+#### Scenario: A perfect answer
+- **WHEN** an answer gives exactly the expected sheet
+- **THEN** its score is 100
+
+#### Scenario: Worse than nothing
+- **WHEN** an answer's mistakes cost more than an empty answer would
+- **THEN** its score is 0
+
+### Requirement: Words are hit or miss
+Words SHALL be compared without the punctuation around them, and line breaks SHALL NOT change which words match. A word that is wrong, missing or extra SHALL cost 1. A word that matches but differs in its punctuation or case SHALL cost 0.25.
+
+#### Scenario: A misread word
+- **WHEN** the expected line is "Amazing grace, how sweet" and the answer is "Amazing grace, how sweat"
+- **THEN** the mistakes cost 1
+
+#### Scenario: Only the punctuation differs
+- **WHEN** the expected line is "Amazing grace, how sweet" and the answer is "Amazing grace how sweet"
+- **THEN** the mistakes cost 0.25
+
+### Requirement: Chords are hit or miss
+Chords SHALL be compared by name as the chord sheet model writes them, so two spellings of the same chord match. A chord that is wrong, missing or extra SHALL cost 2. A chord with the right name on another syllable of the same line SHALL cost 1.
+
+#### Scenario: A wrong chord
+- **WHEN** the expected line is "A[D]mazing [G]grace" and the answer is "A[D]mazing [Em]grace"
+- **THEN** the mistakes cost 2
+
+#### Scenario: A chord one syllable late
+- **WHEN** the expected line is "A[D]mazing [G]grace" and the answer is "Ama[D]zing [G]grace"
+- **THEN** the mistakes cost 1
+
+### Requirement: Structure counts
+A section break that is missing or extra SHALL cost 1. A line break in another place SHALL cost 0.25. A section label that differs SHALL cost 0.25. A title that differs SHALL cost 1.
+
+#### Scenario: Two sections as one
+- **WHEN** the expected sheet has two sections without labels, and the answer has the same lines in one section
+- **THEN** the mistakes cost 1
+
+### Requirement: Points lost by kind
+Each score SHALL show how many points each kind of mistake took: words, punctuation, chord names, chord places, sections, line breaks, labels and the title.
+
+#### Scenario: Only chords wrong
+- **WHEN** an answer's only mistakes are chords on the wrong syllable
+- **THEN** all its lost points are shown under chord places
+
+### Requirement: Answers as the app gets them
+The script SHALL shrink the photos as the app does, send the app's prompt and call the model through the AI gateway, so a score is what users get.
+
+#### Scenario: A large photo
+- **WHEN** a song's photo is larger than the app sends
+- **THEN** the model gets it at the size and quality the app would send
+
+### Requirement: Runs per setup
+A run SHALL take one setup: a model, its settings and a photo variant of the test set. It SHALL read each song three times, and report each song's mean score and range, the mean of the song scores, and the worst song. A new model SHALL be added without changing how a run works.
+
+#### Scenario: The baseline
+- **WHEN** the script runs Opus 5.5 at low effort on the raw photos
+- **THEN** each song is read three times, and the report gives each song's mean and range, the overall mean and the worst song
+
+### Requirement: Cost and time apart from the score
+A run SHALL report the cost and the time of each song. They SHALL NOT change the score.
+
+#### Scenario: A slow answer
+- **WHEN** two answers are the same, and one took twice as long
+- **THEN** both get the same score
+
+### Requirement: Lyrics stay private
+The raw answers and each song's results SHALL be kept in the private test set. This repo SHALL get only counts, with each song named by its sheet id.
+
+#### Scenario: The summary in this repo
+- **WHEN** a run's results are added to this repo
+- **THEN** they hold scores, points lost, cost and time per sheet id, and no titles or lyrics
