@@ -24,6 +24,13 @@ The script SHALL also add every song in a folder, which holds one folder per she
 - **WHEN** the folder also holds a folder named `drafts`
 - **THEN** `drafts` is reported as not a sheet id, and the other songs are added
 
+### Requirement: Hidden characters are flagged
+The script SHALL warn about invisible characters, such as a soft hyphen or a zero-width space, in a song's title, artist, section labels and lyrics, and show where each one is. It SHALL still add the song as stored, so the sheet can be fixed in the library and added again. A song's folder name SHALL leave them out.
+
+#### Scenario: Soft hyphen in the title
+- **WHEN** a song titled "S grööschte" with a soft hyphen between "gröösch" and "te" is added
+- **THEN** it is added in the folder `s-grooschte`, and the script warns about a soft hyphen in the title, after "gröösch"
+
 ### Requirement: The expected sheet is frozen
 The expected sheet SHALL be the sheet as stored in production when the song is added. Later edits in the library SHALL NOT change it. Adding a song that is already in the test set SHALL replace its expected sheet with the sheet as it is now.
 

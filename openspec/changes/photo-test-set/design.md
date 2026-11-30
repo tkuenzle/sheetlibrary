@@ -34,6 +34,10 @@ Alternative: the D1 HTTP API with bound parameters. It needs an API token the ow
 
 `--batch <folder>` takes the place of the sheet id and photos. Each song is read and added as on its own, one query per song. The photos are sorted with `localeCompare` and `numeric`, so `page2` comes before `page10`. A failed song doesn't stop the others; the script lists what failed at the end and exits with an error. Running it again is safe, since songs that were added are replaced with the same sheet and photos.
 
+### Hidden characters
+
+Unicode format characters (`\p{Cf}`: soft hyphens, zero-width spaces and joiners, direction marks, byte order marks) are flagged, since they can't be seen in the library but make a word differ from what a model reads off the page. The script warns and still adds the song: the expected sheet stays a copy of what is stored, and the fix belongs in the library. A batch repeats the warnings in its summary.
+
 ### Changing nothing on an error
 
 The script checks everything first: the id, the sheet, that each photo exists, and that `git check-attr filter` reports `lfs` for each photo's path in the test set. Only then does it write. It writes the new folder next to the old one and swaps them, so a failure halfway leaves the song as it was. It doesn't commit; the owner reviews and commits.

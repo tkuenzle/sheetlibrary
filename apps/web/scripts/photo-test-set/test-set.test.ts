@@ -11,11 +11,13 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import type { Sheet } from "chordsheet";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import {
   addSong,
   findSong,
+  hiddenCharacters,
   isSheetId,
   photoNames,
   readBatch,
@@ -293,5 +295,43 @@ describe("Many songs at once", () => {
       { name: "loose.jpg", error: "Not a folder" },
       { name: "Zq81mmNb0x_c", error: "No photos" },
     ]);
+  });
+});
+
+describe("Hidden characters", () => {
+  it("leaves them out of the folder name", () => {
+    expect(slugOf("S gr\u00f6\u00f6sch\u00adte")).toBe("s-grooschte");
+  });
+
+  it("finds them in the title and the lyrics, and shows where they are", () => {
+    const hidden = sheet({
+      title: "Morning\u00adSong",
+      content: {
+        format: "chordsheet",
+        version: 1,
+        sections: [
+          { label: "Verse", lines: [{ text: "Here comes", chords: [] }] },
+          { lines: [{ text: "the\u200bmorning", chords: [] }] },
+        ],
+      },
+    });
+    expect(hiddenCharacters(hidden as Sheet)).toEqual([
+      { where: "title", shown: "Morning{soft hyphen, U+00AD}Song" },
+      {
+        where: "section 2, line 1",
+        shown: "the{zero-width space, U+200B}morning",
+      },
+    ]);
+  });
+
+  it("finds none in a sheet without them", () => {
+    expect(hiddenCharacters(sheet() as Sheet)).toEqual([]);
+  });
+
+  it("still adds the song as it is stored", () => {
+    const set = testSet();
+    const hidden = sheet({ title: "Morning\u00adSong" });
+    expect(addSong(set, hidden, photos("1.heic")).folder).toBe("morningsong");
+    expect(song(set, "morningsong").expected).toEqual(hidden);
   });
 });

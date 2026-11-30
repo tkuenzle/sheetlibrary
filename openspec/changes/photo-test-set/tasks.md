@@ -12,6 +12,7 @@
 - [x] 2.3 Write the script around them: read the sheet with wrangler (`--remote`, or `--local` with the flag), check it with the envelope check, require photos on each run, print the title and revision it froze. Add `photo-test-set` to `apps/web/package.json` and a usage comment at the top. Verify with `--local` on a sheet from `just dev`, into a clone of the test set: the folder appears with `expected.json` and numbered photos, and `git lfs status` lists the photos
 - [x] 2.4 Verify `just check` passes
 - [x] 2.5 Add `--batch <folder>`: a folder per sheet id, photos in page order by name, hidden files skipped, failures reported while the other songs are added. Update the usage comment and the test set's README. Verify with tests for the order (`page2` before `page10`), a folder that isn't a sheet id and an empty folder, and with `--local` on two songs into a clone of the test set
+- [x] 2.6 Flag hidden characters in the title, artist, section labels and lyrics, still adding the song, and drop them from the slug. A batch repeats the warnings in its summary. Update the test set's README. Verify with tests for a soft hyphen in the title and a zero-width space in a line, and with `--local` on a sheet with a soft hyphen
 
 ## 3. The 11 songs
 

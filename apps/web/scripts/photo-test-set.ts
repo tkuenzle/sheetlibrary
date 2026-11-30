@@ -49,7 +49,9 @@ const { module } = await runnerImport<TestSet>(
 );
 
 // Reads the sheet from the database and adds the song, and says what it did.
-function add(sheetId: string, photos: string[]): void {
+// Returns warnings about hidden characters in the sheet, which is added as it
+// is stored: fix them in the library and add the song again.
+function add(sheetId: string, photos: string[]): string[] {
   const query = module.sheetQuery(sheetId);
   // The top level of wrangler.jsonc is production. CLOUDFLARE_ENV would pick
   // the preview instead.
@@ -82,6 +84,12 @@ function add(sheetId: string, photos: string[]): void {
   console.log(
     `${added.replaced ? "Replaced" : "Added"} songs/${added.folder}: "${added.sheet.title}" at revision ${String(added.sheet.revision)}, with ${String(count)} ${count === 1 ? "photo" : "photos"}.`,
   );
+  const warnings = module
+    .hiddenCharacters(added.sheet)
+    .map(({ where, shown }) => `songs/${added.folder}, ${where}: ${shown}`);
+  for (const warning of warnings)
+    console.warn(`  Hidden character in ${warning}`);
+  return warnings;
 }
 
 function message(error: unknown): string {
@@ -100,6 +108,7 @@ if (single) {
   }
 } else {
   const failed: string[] = [];
+  const warnings: string[] = [];
   let entries: ReturnType<TestSet["readBatch"]> = [];
   try {
     entries = module.readBatch(resolve(cwd, values.batch ?? ""));
@@ -110,7 +119,7 @@ if (single) {
   for (const entry of entries) {
     try {
       if ("error" in entry) throw new Error(entry.error);
-      add(entry.id, entry.photos);
+      warnings.push(...add(entry.id, entry.photos));
     } catch (error) {
       console.error(`${entry.name}: ${message(error)}`);
       failed.push(entry.name);
@@ -120,6 +129,10 @@ if (single) {
   console.log(
     `\n${String(done)} of ${String(entries.length)} songs added or replaced.`,
   );
+  if (warnings.length > 0) {
+    console.warn("\nHidden characters, to fix in the library:");
+    for (const warning of warnings) console.warn(`  ${warning}`);
+  }
   if (failed.length > 0) {
     console.error(`Not added: ${failed.join(", ")}`);
     process.exit(1);

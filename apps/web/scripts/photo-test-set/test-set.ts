@@ -63,9 +63,60 @@ export function sheetFromOutput(output: string): unknown {
   };
 }
 
+// Characters that can't be seen, Unicode's format characters: a soft hyphen,
+// a zero-width space, a direction mark. In a sheet they make a word differ
+// from what a model reads off the page.
+const HIDDEN = /\p{Cf}/gu;
+
+const HIDDEN_NAMES: Record<string, string> = {
+  "­": "soft hyphen",
+  "​": "zero-width space",
+  "‌": "zero-width non-joiner",
+  "‍": "zero-width joiner",
+  "‎": "left-to-right mark",
+  "‏": "right-to-left mark",
+  "⁠": "word joiner",
+  "﻿": "byte order mark",
+};
+
+function hiddenName(char: string): string {
+  const code = `U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`;
+  const name = HIDDEN_NAMES[char];
+  return name ? `${name}, ${code}` : code;
+}
+
+// A part of a sheet with hidden characters: where it is, and its text with
+// each hidden character shown by name, such as "gröösch{soft hyphen, U+00AD}te".
+export interface HiddenCharacters {
+  where: string;
+  shown: string;
+}
+
+// Finds hidden characters in the title, the artist, the section labels and
+// the lyrics.
+export function hiddenCharacters(sheet: Sheet): HiddenCharacters[] {
+  const parts: [string, string | undefined][] = [
+    ["title", sheet.title],
+    ["artist", sheet.artist],
+  ];
+  sheet.content.sections.forEach((section, s) => {
+    const name = `section ${String(s + 1)}`;
+    parts.push([`${name} label`, section.label]);
+    section.lines.forEach((line, l) => {
+      parts.push([`${name}, line ${String(l + 1)}`, line.text]);
+    });
+  });
+  return parts.flatMap(([where, text]) =>
+    text?.match(HIDDEN)
+      ? [{ where, shown: text.replace(HIDDEN, (c) => `{${hiddenName(c)}}`) }]
+      : [],
+  );
+}
+
 // A folder name from a title: "Drüü Könige" gives "druu-konige".
 export function slugOf(title: string): string {
   const slug = title
+    .replace(HIDDEN, "")
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
