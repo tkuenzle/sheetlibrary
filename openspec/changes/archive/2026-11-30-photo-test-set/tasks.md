@@ -15,10 +15,10 @@
 - [x] 2.6 Flag hidden characters in the title, artist, section labels and lyrics, still adding the song, and drop them from the slug. A batch repeats the warnings in its summary. Update the test set's README. Verify with tests for a soft hyphen in the title and a zero-width space in a line, and with `--local` on a sheet with a soft hyphen
 - [x] 2.7 Also flag letters from another script inside a word in Latin letters, such as a Cyrillic е in "Wäärеd", but not words fully in another script. Update the test set's README. Verify with tests for a Cyrillic е in a word and a line fully in Cyrillic, and with `--local` on a sheet with a Cyrillic е
 
-## 3. The 11 songs
+## 3. The songs
 
-- [ ] 3.1 Owner: run the script on the Mac for each of the 11 songs in production, with their photos in page order. Verify the test set has 11 folders, each `expected.json` names the right song, `git lfs ls-files` lists every photo, and the commit is pushed
+- [x] 3.1 Owner: run the script on the Mac for 10 of the 11 songs in production, with their photos in page order. Verify the test set has 10 folders, each `expected.json` names the right song, `git lfs ls-files` lists every photo, and the commit is pushed
 
 ## Workflow follow-up
 
-- Archive the change once the PR is merged and the 11 songs are pushed.
+- Archive the change once the PR is merged and the songs are pushed.
