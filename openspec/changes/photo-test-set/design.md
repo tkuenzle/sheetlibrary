@@ -30,6 +30,10 @@ A `--local` flag reads the local dev database instead. It lets the script be tri
 
 Alternative: the D1 HTTP API with bound parameters. It needs an API token the owner doesn't have set up; the wrangler login is already there.
 
+### Many songs at once
+
+`--batch <folder>` takes the place of the sheet id and photos. Each song is read and added as on its own, one query per song. The photos are sorted with `localeCompare` and `numeric`, so `page2` comes before `page10`. A failed song doesn't stop the others; the script lists what failed at the end and exits with an error. Running it again is safe, since songs that were added are replaced with the same sheet and photos.
+
 ### Changing nothing on an error
 
 The script checks everything first: the id, the sheet, that each photo exists, and that `git check-attr filter` reports `lfs` for each photo's path in the test set. Only then does it write. It writes the new folder next to the old one and swaps them, so a failure halfway leaves the song as it was. It doesn't commit; the owner reviews and commits.

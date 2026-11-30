@@ -18,6 +18,7 @@ import {
   findSong,
   isSheetId,
   photoNames,
+  readBatch,
   sheetFromOutput,
   sheetQuery,
   slugOf,
@@ -227,5 +228,70 @@ describe("Adding a song again", () => {
     expect(
       readFileSync(join(set, "songs/morning-song/prep-opencv/01.jpg"), "utf8"),
     ).toBe("prep");
+  });
+});
+
+describe("Many songs at once", () => {
+  // A batch folder with the given files, such as "k3X9vQ2mLp7a/page1.jpg".
+  function batch(...files: string[]): string {
+    const dir = tempDir();
+    for (const file of files) {
+      mkdirSync(join(dir, file, ".."), { recursive: true });
+      writeFileSync(join(dir, file), file);
+    }
+    return dir;
+  }
+
+  it("reads a song per folder, with its photos in page order", () => {
+    const dir = batch(
+      "k3X9vQ2mLp7a/page10.jpg",
+      "k3X9vQ2mLp7a/page2.jpg",
+      "k3X9vQ2mLp7a/page1.jpg",
+      "Zq81mmNb0x_c/page1.jpg",
+    );
+    expect(readBatch(dir)).toEqual([
+      {
+        name: "k3X9vQ2mLp7a",
+        id: "k3X9vQ2mLp7a",
+        photos: ["page1.jpg", "page2.jpg", "page10.jpg"].map((photo) =>
+          join(dir, "k3X9vQ2mLp7a", photo),
+        ),
+      },
+      {
+        name: "Zq81mmNb0x_c",
+        id: "Zq81mmNb0x_c",
+        photos: [join(dir, "Zq81mmNb0x_c", "page1.jpg")],
+      },
+    ]);
+  });
+
+  it("skips hidden files", () => {
+    const dir = batch(
+      ".DS_Store",
+      "k3X9vQ2mLp7a/.DS_Store",
+      "k3X9vQ2mLp7a/1.jpg",
+    );
+    expect(readBatch(dir)).toEqual([
+      {
+        name: "k3X9vQ2mLp7a",
+        id: "k3X9vQ2mLp7a",
+        photos: [join(dir, "k3X9vQ2mLp7a", "1.jpg")],
+      },
+    ]);
+  });
+
+  it("reports what it can't add, next to the songs it can", () => {
+    const dir = batch("drafts/1.jpg", "loose.jpg", "k3X9vQ2mLp7a/1.jpg");
+    mkdirSync(join(dir, "Zq81mmNb0x_c"));
+    expect(readBatch(dir)).toEqual([
+      { name: "drafts", error: "Not a sheet id" },
+      {
+        name: "k3X9vQ2mLp7a",
+        id: "k3X9vQ2mLp7a",
+        photos: [join(dir, "k3X9vQ2mLp7a", "1.jpg")],
+      },
+      { name: "loose.jpg", error: "Not a folder" },
+      { name: "Zq81mmNb0x_c", error: "No photos" },
+    ]);
   });
 });

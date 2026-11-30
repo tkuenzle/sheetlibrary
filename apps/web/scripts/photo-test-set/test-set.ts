@@ -133,6 +133,38 @@ export function checkLfs(testSet: string, paths: string[]): void {
   }
 }
 
+// A song in a batch folder: its sheet id and its photos in page order, or
+// why the entry can't be added.
+export type BatchEntry =
+  | { name: string; id: string; photos: string[] }
+  | { name: string; error: string };
+
+// Numbers in names compare as numbers, so page2 comes before page10.
+function byName(a: string, b: string): number {
+  return a.localeCompare(b, "en", { numeric: true });
+}
+
+// Reads a folder that holds one folder per sheet id, each with that song's
+// photos. Hidden files, such as .DS_Store, are skipped.
+export function readBatch(folder: string): BatchEntry[] {
+  const visible = (name: string) => !name.startsWith(".");
+  return readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => visible(entry.name))
+    .sort((a, b) => byName(a.name, b.name))
+    .map((entry): BatchEntry => {
+      const { name } = entry;
+      if (!entry.isDirectory()) return { name, error: "Not a folder" };
+      if (!isSheetId(name)) return { name, error: "Not a sheet id" };
+      const dir = join(folder, name);
+      const photos = readdirSync(dir)
+        .filter(visible)
+        .sort(byName)
+        .map((photo) => join(dir, photo));
+      if (photos.length === 0) return { name, error: "No photos" };
+      return { name, id: name, photos };
+    });
+}
+
 export interface AddedSong {
   folder: string;
   sheet: Sheet;

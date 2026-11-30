@@ -13,6 +13,17 @@ The test set SHALL hold one folder per song, with the song's photos as taken and
 - **WHEN** a song is added from a sheet id and three photos, given in page order
 - **THEN** its folder holds the expected sheet and the three photos as `01`, `02` and `03`, each identical to the file given
 
+### Requirement: Many songs at once
+The script SHALL also add every song in a folder, which holds one folder per sheet id with that song's photos. The photos SHALL be in page order by file name, with numbers in a name compared as numbers. Hidden files SHALL be skipped. A folder or song that can't be added SHALL be reported, and the other songs SHALL still be added.
+
+#### Scenario: Two songs
+- **WHEN** the script is given a folder with the folders `k3X9vQ2mLp7a`, holding `page1.jpg`, `page2.jpg` and `page10.jpg`, and `Zq81mmNb0x_c`, holding `page1.jpg`
+- **THEN** both songs are added, the first with its photos in the order page 1, 2, 10
+
+#### Scenario: One folder that isn't a sheet id
+- **WHEN** the folder also holds a folder named `drafts`
+- **THEN** `drafts` is reported as not a sheet id, and the other songs are added
+
 ### Requirement: The expected sheet is frozen
 The expected sheet SHALL be the sheet as stored in production when the song is added. Later edits in the library SHALL NOT change it. Adding a song that is already in the test set SHALL replace its expected sheet with the sheet as it is now.
 
