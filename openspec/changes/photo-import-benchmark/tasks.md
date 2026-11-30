@@ -15,7 +15,7 @@
 - [x] 3.2 Score a saved run again without calling the model. Verify with a test that changes nothing in the answers and gives the same results
 - [x] 3.3 Print the summary as Markdown: per sheet id the mean, range and points lost by kind, cost and time; the overall mean and the worst song. Verify with a test that it holds no title or lyrics
 - [x] 3.4 Add `scripts/photo-benchmark.ts` with a usage comment, reading the gateway URL, token and API key from the environment, and a `photo-benchmark` entry in `apps/web/package.json`. Add how to run it to the test set's README. Verify it runs end to end with the fake setup on a clone of the test set
-- [ ] 3.5 Verify `just check` passes
+- [x] 3.5 Verify `just check` passes
 
 ## 4. The baseline
 
