@@ -10,7 +10,7 @@
 - [x] 2.1 Add `scripts/**/*.test.ts` to `apps/web/vitest.config.ts`. Verify `just test` still passes
 - [x] 2.2 Write the parts that don't need wrangler in `apps/web/scripts/`: the sheet id check, the slug, finding a song by its id, the LFS check and writing the folder with a swap. Verify their tests pass on a temporary git repo with a made-up sheet, including an invalid id, a photo without an LFS rule and a re-run after a title change
 - [x] 2.3 Write the script around them: read the sheet with wrangler (`--remote`, or `--local` with the flag), check it with the envelope check, require photos on each run, print the title and revision it froze. Add `photo-test-set` to `apps/web/package.json` and a usage comment at the top. Verify with `--local` on a sheet from `just dev`, into a clone of the test set: the folder appears with `expected.json` and numbered photos, and `git lfs status` lists the photos
-- [ ] 2.4 Verify `just check` passes
+- [x] 2.4 Verify `just check` passes
 
 ## 3. The 11 songs
 
