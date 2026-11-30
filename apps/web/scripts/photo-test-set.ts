@@ -49,7 +49,7 @@ const { module } = await runnerImport<TestSet>(
 );
 
 // Reads the sheet from the database and adds the song, and says what it did.
-// Returns warnings about hidden characters in the sheet, which is added as it
+// Returns warnings about hidden or look-alike characters in the sheet, which is added as it
 // is stored: fix them in the library and add the song again.
 function add(sheetId: string, photos: string[]): string[] {
   const query = module.sheetQuery(sheetId);
@@ -88,7 +88,7 @@ function add(sheetId: string, photos: string[]): string[] {
     .hiddenCharacters(added.sheet)
     .map(({ where, shown }) => `songs/${added.folder}, ${where}: ${shown}`);
   for (const warning of warnings)
-    console.warn(`  Hidden character in ${warning}`);
+    console.warn(`  Hidden or look-alike character in ${warning}`);
   return warnings;
 }
 
@@ -130,7 +130,7 @@ if (single) {
     `\n${String(done)} of ${String(entries.length)} songs added or replaced.`,
   );
   if (warnings.length > 0) {
-    console.warn("\nHidden characters, to fix in the library:");
+    console.warn("\nHidden or look-alike characters, to fix in the library:");
     for (const warning of warnings) console.warn(`  ${warning}`);
   }
   if (failed.length > 0) {

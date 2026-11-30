@@ -69,31 +69,65 @@ export function sheetFromOutput(output: string): unknown {
 const HIDDEN = /\p{Cf}/gu;
 
 const HIDDEN_NAMES: Record<string, string> = {
-  "­": "soft hyphen",
-  "​": "zero-width space",
-  "‌": "zero-width non-joiner",
-  "‍": "zero-width joiner",
-  "‎": "left-to-right mark",
-  "‏": "right-to-left mark",
-  "⁠": "word joiner",
-  "﻿": "byte order mark",
+  "\u00ad": "soft hyphen",
+  "\u200b": "zero-width space",
+  "\u200c": "zero-width non-joiner",
+  "\u200d": "zero-width joiner",
+  "\u200e": "left-to-right mark",
+  "\u200f": "right-to-left mark",
+  "\u2060": "word joiner",
+  "\ufeff": "byte order mark",
 };
 
-function hiddenName(char: string): string {
-  const code = `U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`;
-  const name = HIDDEN_NAMES[char];
-  return name ? `${name}, ${code}` : code;
+// Letters from another script inside a word with Latin letters, such as a
+// Cyrillic е in "Wäärеd": they look like Latin letters but make the word
+// differ too. A word fully in another script is left alone.
+const WORD = /[\p{L}\p{M}]+/gu;
+const LATIN = /\p{Script=Latin}/u;
+const OTHER_LETTER = /[^\P{L}\p{Script=Latin}]/gu;
+
+function codeOf(char: string): string {
+  const hex = (char.codePointAt(0) ?? 0).toString(16).toUpperCase();
+  return `U+${hex.padStart(4, "0")}`;
 }
 
-// A part of a sheet with hidden characters: where it is, and its text with
-// each hidden character shown by name, such as "gröösch{soft hyphen, U+00AD}te".
+function hiddenName(char: string): string {
+  const name = HIDDEN_NAMES[char];
+  return name ? `${name}, ${codeOf(char)}` : codeOf(char);
+}
+
+function scriptOf(char: string): string {
+  if (/\p{Script=Cyrillic}/u.test(char)) return "Cyrillic";
+  if (/\p{Script=Greek}/u.test(char)) return "Greek";
+  return "non-Latin";
+}
+
+// The text with each hidden or look-alike character shown by name, or
+// undefined when it has none.
+function marked(text: string): string | undefined {
+  const shown = text
+    .replace(WORD, (word) =>
+      LATIN.test(word)
+        ? word.replace(
+            OTHER_LETTER,
+            (char) => `{${scriptOf(char)} ${char}, ${codeOf(char)}}`,
+          )
+        : word,
+    )
+    .replace(HIDDEN, (char) => `{${hiddenName(char)}}`);
+  return shown === text ? undefined : shown;
+}
+
+// A part of a sheet with hidden or look-alike characters: where it is, and
+// its text with each one shown by name, such as
+// "gröösch{soft hyphen, U+00AD}te" or "Wäär{Cyrillic е, U+0435}d".
 export interface HiddenCharacters {
   where: string;
   shown: string;
 }
 
-// Finds hidden characters in the title, the artist, the section labels and
-// the lyrics.
+// Finds hidden and look-alike characters in the title, the artist, the
+// section labels and the lyrics.
 export function hiddenCharacters(sheet: Sheet): HiddenCharacters[] {
   const parts: [string, string | undefined][] = [
     ["title", sheet.title],
@@ -106,11 +140,10 @@ export function hiddenCharacters(sheet: Sheet): HiddenCharacters[] {
       parts.push([`${name}, line ${String(l + 1)}`, line.text]);
     });
   });
-  return parts.flatMap(([where, text]) =>
-    text?.match(HIDDEN)
-      ? [{ where, shown: text.replace(HIDDEN, (c) => `{${hiddenName(c)}}`) }]
-      : [],
-  );
+  return parts.flatMap(([where, text]) => {
+    const shown = text === undefined ? undefined : marked(text);
+    return shown === undefined ? [] : [{ where, shown }];
+  });
 }
 
 // A folder name from a title: "Drüü Könige" gives "druu-konige".

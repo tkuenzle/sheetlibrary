@@ -324,6 +324,35 @@ describe("Hidden characters", () => {
     ]);
   });
 
+  it("finds a letter from another script inside a word in Latin letters", () => {
+    const line = "W\u00e4\u00e4r\u0435d Si so nett";
+    const lookAlike = sheet({
+      content: {
+        format: "chordsheet",
+        version: 1,
+        sections: [{ lines: [{ text: line, chords: [] }] }],
+      },
+    });
+    expect(hiddenCharacters(lookAlike as Sheet)).toEqual([
+      {
+        where: "section 1, line 1",
+        shown: "W\u00e4\u00e4r{Cyrillic \u0435, U+0435}d Si so nett",
+      },
+    ]);
+  });
+
+  it("leaves a line fully in another script alone", () => {
+    const cyrillic = "\u041f\u0440\u0438\u0432\u0435\u0442";
+    const other = sheet({
+      content: {
+        format: "chordsheet",
+        version: 1,
+        sections: [{ lines: [{ text: cyrillic, chords: [] }] }],
+      },
+    });
+    expect(hiddenCharacters(other as Sheet)).toEqual([]);
+  });
+
   it("finds none in a sheet without them", () => {
     expect(hiddenCharacters(sheet() as Sheet)).toEqual([]);
   });

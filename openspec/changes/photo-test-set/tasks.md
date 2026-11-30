@@ -13,6 +13,7 @@
 - [x] 2.4 Verify `just check` passes
 - [x] 2.5 Add `--batch <folder>`: a folder per sheet id, photos in page order by name, hidden files skipped, failures reported while the other songs are added. Update the usage comment and the test set's README. Verify with tests for the order (`page2` before `page10`), a folder that isn't a sheet id and an empty folder, and with `--local` on two songs into a clone of the test set
 - [x] 2.6 Flag hidden characters in the title, artist, section labels and lyrics, still adding the song, and drop them from the slug. A batch repeats the warnings in its summary. Update the test set's README. Verify with tests for a soft hyphen in the title and a zero-width space in a line, and with `--local` on a sheet with a soft hyphen
+- [x] 2.7 Also flag letters from another script inside a word in Latin letters, such as a Cyrillic е in "Wäärеd", but not words fully in another script. Update the test set's README. Verify with tests for a Cyrillic е in a word and a line fully in Cyrillic, and with `--local` on a sheet with a Cyrillic е
 
 ## 3. The 11 songs
 
