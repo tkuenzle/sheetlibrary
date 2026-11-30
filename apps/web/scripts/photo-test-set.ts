@@ -49,8 +49,8 @@ const { module } = await runnerImport<TestSet>(
 );
 
 // Reads the sheet from the database and adds the song, and says what it did.
-// Returns warnings about hidden or look-alike characters in the sheet, which is added as it
-// is stored: fix them in the library and add the song again.
+// Returns warnings about hidden or look-alike characters in the sheet, which
+// is added as it is stored: fix them in the library and add the song again.
 function add(sheetId: string, photos: string[]): string[] {
   const query = module.sheetQuery(sheetId);
   // The top level of wrangler.jsonc is production. CLOUDFLARE_ENV would pick
