@@ -14,7 +14,7 @@
 
 - [ ] 3.1 Add `just benchmark-key [preview]`, which sets a new random key with `wrangler secret put` and prints it once. Document it in the README. Verify with the owner's login that the preview takes the new key and refuses the old one, and production is unchanged
 - [ ] 3.2 Owner: set a key for production and the preview before merging. Verify the preview of this PR answers a benchmark request with the key and refuses one without it
-- [ ] 3.3 Verify `just check` passes
+- [x] 3.3 Verify `just check` passes
 
 ## Workflow follow-up
 
