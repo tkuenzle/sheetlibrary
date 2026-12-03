@@ -44,6 +44,7 @@ export default [
   route("api/collections/:id/sheets", "routes/api.collection-sheets.ts"),
   route("api/passkeys", "routes/api.passkeys.ts"),
   route("api/photo-import", "routes/api.photo-import.ts"),
+  route("api/benchmark/photo-import", "routes/api.benchmark.photo-import.ts"),
   ...(withDesignPage ? [route("design", "routes/design.tsx")] : []),
   // Last, so it only gets what no route above matches.
   route("*", "routes/not-found.tsx"),

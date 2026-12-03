@@ -29,7 +29,7 @@ function photo(bytes: number[], type = "image/jpeg") {
 }
 
 // A streamed answer, as the Messages API sends it.
-function streamed(text: string, stopReason: string) {
+function streamed(text: string, stopReason: string, model = "claude-opus-5-5") {
   const events = [
     {
       type: "message_start",
@@ -37,7 +37,7 @@ function streamed(text: string, stopReason: string) {
         id: "msg_test",
         type: "message",
         role: "assistant",
-        model: "claude-opus-5-5",
+        model,
         content: [],
         stop_reason: null,
         stop_sequence: null,
@@ -87,11 +87,11 @@ describe("Claude photo model", () => {
     const fetch = stubFetch(() =>
       Promise.resolve(streamed("{title: Song}", "end_turn")),
     );
-    const answer = await model()(
+    const reading = await model()(
       [photo([1, 2, 3]), photo([4, 5], "image/png")],
       new AbortController().signal,
     );
-    expect(answer).toBe("{title: Song}");
+    expect(reading.text).toBe("{title: Song}");
 
     expect(fetch).toHaveBeenCalledOnce();
     const [url, init] = fetch.mock.calls[0] ?? [];
@@ -167,5 +167,27 @@ describe("Claude photo model", () => {
     await expect(answer).rejects.toThrow(/abort/i);
     expect(fetch.mock.calls[0]?.[1].signal?.aborted).toBe(true);
     expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("gives the model that answered, its tokens and their cost", async () => {
+    stubFetch(() => Promise.resolve(streamed("{title: Song}", "end_turn")));
+    const reading = await model()([photo([1])], new AbortController().signal);
+    // 10 input tokens at $4 and 5 output tokens at $20 per million.
+    expect(reading).toEqual({
+      text: "{title: Song}",
+      model: "claude-opus-5-5",
+      inputTokens: 10,
+      outputTokens: 5,
+      dollars: (10 * 4 + 5 * 20) / 1_000_000,
+    });
+  });
+
+  it("gives no cost for a fallback model without a known price", async () => {
+    stubFetch(() =>
+      Promise.resolve(streamed("{title: Song}", "end_turn", "claude-other")),
+    );
+    const reading = await model()([photo([1])], new AbortController().signal);
+    expect(reading.model).toBe("claude-other");
+    expect(reading.dollars).toBeNull();
   });
 });

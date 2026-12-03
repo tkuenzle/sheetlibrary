@@ -3,6 +3,18 @@ import { PHOTO_ANSWER_PROMPT } from "chordsheet";
 
 import type { PhotoModel } from "./photo-model.server";
 
+// List prices in dollars per million tokens, by the model that answered.
+// Thinking counts as output. A model that isn't here gets no cost.
+const PRICES: Record<string, { input: number; output: number }> = {
+  "claude-opus-5-5": { input: 4, output: 20 },
+};
+
+function dollars(model: string, inputTokens: number, outputTokens: number) {
+  const price = PRICES[model];
+  if (!price) return null;
+  return (inputTokens * price.input + outputTokens * price.output) / 1_000_000;
+}
+
 // Reads photos with Claude, through the AI gateway in infra/, which only
 // takes requests with its token. The model and effort are the ones the photo
 // import spike chose to start with (docs/photo-import-spike.md); #102 picks
@@ -65,8 +77,16 @@ export function claudePhotoModel({
         `The model stopped with ${message.stop_reason ?? "no reason"}`,
       );
     }
-    return message.content
-      .flatMap((block) => (block.type === "text" ? [block.text] : []))
-      .join("");
+    const { input_tokens: inputTokens, output_tokens: outputTokens } =
+      message.usage;
+    return {
+      text: message.content
+        .flatMap((block) => (block.type === "text" ? [block.text] : []))
+        .join(""),
+      model: message.model,
+      inputTokens,
+      outputTokens,
+      dollars: dollars(message.model, inputTokens, outputTokens),
+    };
   };
 }

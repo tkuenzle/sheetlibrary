@@ -10,10 +10,20 @@ describe("fake photo model", () => {
   });
 
   it("answers with Amazing Grace, its sections and chords", async () => {
-    const answer = await fakePhotoModel()([], new AbortController().signal);
-    expect(readPhotoAnswer(answer)).toEqual({
+    const reading = await fakePhotoModel()([], new AbortController().signal);
+    expect(readPhotoAnswer(reading.text)).toEqual({
       title: "Amazing Grace",
       content: seedSong,
+    });
+  });
+
+  it("costs nothing", async () => {
+    const reading = await fakePhotoModel()([], new AbortController().signal);
+    expect(reading).toMatchObject({
+      model: "fake",
+      inputTokens: 0,
+      outputTokens: 0,
+      dollars: 0,
     });
   });
 

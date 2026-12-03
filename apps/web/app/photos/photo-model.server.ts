@@ -1,13 +1,24 @@
 import { claudePhotoModel } from "./claude-photo-model.server";
 import { fakePhotoModel } from "./fake-photo-model.server";
 
-// A model that reads photos of one song, in page order, and answers with
-// text in the photo answer format (chordsheet's readPhotoAnswer). It stops
-// when the signal aborts. See openspec/specs/photo-import.
+// What a model gives for one reading: its text in the photo answer format
+// (chordsheet's readPhotoAnswer), the model that answered, which may be
+// another model when the first one refuses, the tokens it took, and their
+// cost in dollars at list prices, or null when the price isn't known.
+export interface PhotoReading {
+  text: string;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  dollars: number | null;
+}
+
+// A model that reads photos of one song, in page order. It stops when the
+// signal aborts. See openspec/specs/photo-import.
 export type PhotoModel = (
   photos: File[],
   signal: AbortSignal,
-) => Promise<string>;
+) => Promise<PhotoReading>;
 
 // What picking a model reads from the worker's environment.
 export interface PhotoModelEnv {

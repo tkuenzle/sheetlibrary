@@ -25,7 +25,13 @@ The [Em]hour I [D]first be[G]lieved
 export function fakePhotoModel(delaySeconds = 0): PhotoModel {
   return async (_photos, signal) => {
     await wait(delaySeconds * 1000, signal);
-    return fakeAnswer;
+    return {
+      text: fakeAnswer,
+      model: "fake",
+      inputTokens: 0,
+      outputTokens: 0,
+      dollars: 0,
+    };
   };
 }
 

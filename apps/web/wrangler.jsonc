@@ -27,13 +27,15 @@
   // Sign-in emails. On Workers Free, only verified addresses get them.
   "send_email": [{ "name": "EMAIL" }],
   // Set by hand with `wrangler secret put`. Local dev reads them from
-  // .dev.vars. Production and the preview have separate Anthropic API keys
-  // and AI gateway tokens.
+  // .dev.vars. Production and the preview have separate Anthropic API keys,
+  // AI gateway tokens and benchmark keys. `just benchmark-key` sets the
+  // benchmark key.
   "secrets": {
     "required": [
       "BETTER_AUTH_SECRET",
       "ANTHROPIC_API_KEY",
       "PHOTO_GATEWAY_TOKEN",
+      "PHOTO_BENCHMARK_KEY",
     ],
   },
   // Photo import reads photos with Claude through the AI gateway in infra/.
@@ -65,6 +67,7 @@
           "BETTER_AUTH_SECRET",
           "ANTHROPIC_API_KEY",
           "PHOTO_GATEWAY_TOKEN",
+          "PHOTO_BENCHMARK_KEY",
         ],
       },
       "vars": {
