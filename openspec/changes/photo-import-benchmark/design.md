@@ -31,6 +31,8 @@ Alternative: character-level distance for words. Closer to typing effort, but th
 
 The script posts each song's shrunk photos to `<url>/api/benchmark/photo-import` with `Authorization: Bearer <key>`, and scores the sheet it gets back. So what it measures is the deployment as it runs, with its model, prompt and settings, and the script never has to follow changes to them. The URL is production unless `--url` names another deployment, such as a pull request's preview or local dev. The key comes from `PHOTO_BENCHMARK_KEY`, which must belong to that deployment.
 
+Before a run, the script sends the endpoint a request with the key and no photos. The endpoint checks the key before it reads anything, so the right key gets "400 No photos" and a wrong one 401, and the model isn't called either way. A refused key stops the script before it writes a run. A 401 during a run, say after the key was replaced, stops the run and keeps what it wrote, since those readings were paid for.
+
 Time is measured by the script, from sending the photos to the answer, which is what a user waits for, upload included. Cost is the endpoint's `usage.dollars`; when it is `null`, because a fallback model has no known price, the summary says the cost is unknown for those readings.
 
 Alternative: call the model from the script, with the app's request code. Faster to try a change, but a copy of the pipeline that can drift from what users get, and it needs gateway credentials on the Mac.

@@ -13,7 +13,8 @@
 // deployment's benchmark key (`just benchmark-key`, or .dev.vars for local
 // dev). --variant picks the folder of photos in each song, photos (as taken)
 // by default. --rescore scores a saved run again from its saved sheets,
-// without calling the endpoint.
+// without calling the endpoint. A key the deployment refuses stops the run,
+// before it starts or as soon as it is refused.
 //
 // Review and commit the run in the test set yourself.
 import { resolve } from "node:path";
@@ -55,7 +56,7 @@ async function load<T>(path: string): Promise<T> {
 const run = await load<typeof import("./photo-benchmark/run")>(
   "photo-benchmark/run.ts",
 );
-const { endpointReader, PRODUCTION_URL } = await load<
+const { checkKey, endpointReader, PRODUCTION_URL } = await load<
   typeof import("./photo-benchmark/endpoint")
 >("photo-benchmark/endpoint.ts");
 const { summarize } = await load<typeof import("./photo-benchmark/summary")>(
@@ -90,6 +91,7 @@ try {
       testSet,
       url,
       reader: endpointReader(url, key),
+      checkKey: () => checkKey(url, key),
       ...(values.variant === undefined ? {} : { variant: values.variant }),
       date: new Date().toLocaleDateString("sv-SE"),
       log,

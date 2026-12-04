@@ -14,7 +14,12 @@ import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LONG_EDGE } from "../../app/photos/shrink";
-import { PRODUCTION_URL, type Reader, type Usage } from "./endpoint";
+import {
+  EndpointError,
+  PRODUCTION_URL,
+  type Reader,
+  type Usage,
+} from "./endpoint";
 import {
   type FailedReading,
   type Reading,
@@ -170,6 +175,48 @@ describe("run", () => {
       error: "401 Not allowed",
     } satisfies FailedReading);
     expect(readings).toHaveLength(3);
+  });
+
+  it("stops before the run when the key is refused", async () => {
+    const dir = await testSet();
+    const read = reader();
+    await expect(
+      runBenchmark({
+        testSet: dir,
+        url: PRODUCTION_URL,
+        reader: read,
+        checkKey: () => Promise.reject(new EndpointError(401, "Not allowed")),
+        date: DATE,
+      }),
+    ).rejects.toThrow(`${PRODUCTION_URL} refused the key`);
+    expect(read).not.toHaveBeenCalled();
+    expect(existsSync(join(dir, "runs"))).toBe(false);
+  });
+
+  it("stops at a refused key during the run, keeping what it wrote", async () => {
+    const dir = await testSet([ID, OTHER_ID]);
+    const read = reader([
+      SONG,
+      SONG,
+      SONG,
+      new EndpointError(401, "Not allowed"),
+    ]);
+    await expect(
+      runBenchmark({
+        testSet: dir,
+        url: PRODUCTION_URL,
+        reader: read,
+        checkKey: () => Promise.resolve(),
+        date: DATE,
+      }),
+    ).rejects.toThrow(
+      "refused the key. Set PHOTO_BENCHMARK_KEY to its benchmark key. The run so far is in runs/2026-12-01-production.",
+    );
+    expect(read).toHaveBeenCalledTimes(4);
+    const root = join(dir, "runs/2026-12-01-production");
+    const first = readJson(join(root, ID, "result.json")) as SongResult;
+    expect(first.readings).toHaveLength(3);
+    expect(existsSync(join(root, OTHER_ID, "result.json"))).toBe(false);
   });
 
   it("refuses to write over a run", async () => {

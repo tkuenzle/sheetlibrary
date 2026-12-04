@@ -71,6 +71,17 @@ A run SHALL take one deployment, production unless another URL is given, and one
 - **WHEN** the script is given the URL of a pull request's preview
 - **THEN** the songs are read by that preview, with the preview's key
 
+### Requirement: A refused key stops the run
+Before a run starts, the script SHALL check the key with the deployment without calling the model, and SHALL NOT start when the key is refused. When the key is refused during a run, the run SHALL stop and keep what it already wrote.
+
+#### Scenario: A wrong key
+- **WHEN** the script is given a key the deployment refuses
+- **THEN** it stops with an error before writing a run, and no model is called
+
+#### Scenario: Refused during a run
+- **WHEN** the key is refused after some songs were read
+- **THEN** the run stops, and the songs read so far stay in the run
+
 ### Requirement: Cost and time apart from the score
 A run SHALL report the cost of each song as the endpoint gives it, and the time from sending the photos to the answer. They SHALL NOT change the score.
 

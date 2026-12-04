@@ -1,7 +1,13 @@
 import { readPhotoAnswer } from "chordsheet";
 import { describe, expect, it, vi } from "vitest";
 
-import { deploymentName, endpointReader, PRODUCTION_URL } from "./endpoint";
+import {
+  checkKey,
+  deploymentName,
+  EndpointError,
+  endpointReader,
+  PRODUCTION_URL,
+} from "./endpoint";
 
 // "Amazing Grace", in the public domain.
 const { content } = readPhotoAnswer("[G]Amazing grace");
@@ -83,6 +89,28 @@ describe("endpoint reader", () => {
     await expect(read([photo("one")], signal())).rejects.toThrow(
       "invalid sheet",
     );
+  });
+});
+
+describe("checking the key", () => {
+  it("takes the endpoint's answer to no photos as a right key", async () => {
+    const fetch = stub(Response.json({ error: "No photos" }, { status: 400 }));
+    await checkKey(PRODUCTION_URL, "the-key", fetch);
+    const [, init] = fetch.mock.calls[0] ?? [];
+    expect(new Headers(init?.headers).get("Authorization")).toBe(
+      "Bearer the-key",
+    );
+    expect((init?.body as FormData).getAll("photo")).toEqual([]);
+  });
+
+  it("fails with a 401 for a wrong key", async () => {
+    const check = checkKey(
+      PRODUCTION_URL,
+      "wrong",
+      stub(Response.json({ error: "Not allowed" }, { status: 401 })),
+    );
+    await expect(check).rejects.toThrow(EndpointError);
+    await expect(check).rejects.toMatchObject({ status: 401 });
   });
 });
 

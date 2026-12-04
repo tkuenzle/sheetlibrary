@@ -21,7 +21,7 @@ import { checkEnvelope, type PhotoAnswer, type Sheet } from "chordsheet";
 
 import { JPEG_QUALITY, LONG_EDGE, shrinkPhoto } from "../../app/photos/shrink";
 import { nodeImageTools } from "./node-image-tools";
-import { deploymentName, type Reader } from "./endpoint";
+import { deploymentName, EndpointError, type Reader } from "./endpoint";
 import { COSTS, type Score, scoreAnswer } from "./score";
 
 export const RUNS_PER_SONG = 3;
@@ -143,6 +143,17 @@ async function shrunkPhotos(paths: string[]): Promise<File[]> {
   );
 }
 
+// An error that stops the run, for a key the deployment refused.
+function refused(error: unknown, url: string): Error | undefined {
+  if (!(error instanceof EndpointError) || error.status !== 401) {
+    return undefined;
+  }
+  return new Error(
+    `${url} refused the key. Set PHOTO_BENCHMARK_KEY to its benchmark key.`,
+    { cause: error },
+  );
+}
+
 export function runFolder(date: string, deployment: string, variant: string) {
   const name = [date, deployment, ...(variant === RAW_PHOTOS ? [] : [variant])];
   return join("runs", name.join("-"));
@@ -157,6 +168,8 @@ export interface RunOptions {
   // The deployment the reader reads through.
   url: string;
   reader: Reader;
+  // Checks the key before the run starts, and throws when it's refused.
+  checkKey?: () => Promise<void>;
   variant?: string;
   date: string;
   log?: (message: string) => void;
@@ -164,11 +177,13 @@ export interface RunOptions {
 
 // Runs the test set through a deployment and writes the run into the test
 // set. Returns the run's folder, relative to the test set. Refuses to write
-// over a run.
+// over a run. Stops at a refused key: before the run, writing nothing, or
+// during it, keeping what it wrote.
 export async function runBenchmark({
   testSet,
   url,
   reader,
+  checkKey,
   variant = RAW_PHOTOS,
   date,
   log = () => undefined,
@@ -181,6 +196,9 @@ export async function runBenchmark({
   }
   const songs = readSongs(testSet, variant, log);
   if (songs.length === 0) throw new Error(`No song has photos in ${variant}/`);
+  await checkKey?.().catch((error: unknown) => {
+    throw refused(error, url) ?? error;
+  });
   mkdirSync(root, { recursive: true });
   const runFile: RunFile = {
     url,
@@ -227,6 +245,15 @@ export async function runBenchmark({
           `${song.sheet.id} ${String(run)}/${String(RUNS_PER_SONG)}: ${score.score.toFixed(1)} in ${seconds.toFixed(0)} s`,
         );
       } catch (error) {
+        const stop = refused(error, url);
+        if (stop) {
+          if (result.readings.length > 0) {
+            writeJson(join(songRoot, "result.json"), result);
+          }
+          throw new Error(`${stop.message} The run so far is in ${folder}.`, {
+            cause: error,
+          });
+        }
         const message = error instanceof Error ? error.message : String(error);
         result.readings.push({ run, error: message });
         log(

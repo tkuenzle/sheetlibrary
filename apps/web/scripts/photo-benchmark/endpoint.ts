@@ -24,14 +24,55 @@ export interface Reading {
 // Reads one song's photos, in page order.
 export type Reader = (photos: File[], signal: AbortSignal) => Promise<Reading>;
 
+// A request the endpoint refused or failed, with its status and message.
+export class EndpointError extends Error {
+  constructor(
+    readonly status: number,
+    detail?: string,
+  ) {
+    super(`${String(status)}${detail === undefined ? "" : ` ${detail}`}`);
+  }
+}
+
+async function endpointError(response: Response): Promise<EndpointError> {
+  const message = await response
+    .json()
+    .then((json: unknown) => (json as { error?: unknown }).error)
+    .catch(() => undefined);
+  return new EndpointError(
+    response.status,
+    typeof message === "string" ? message : undefined,
+  );
+}
+
+function endpointURL(url: string): URL {
+  return new URL("/api/benchmark/photo-import", url);
+}
+
+// Checks the key with a request without photos. The endpoint checks the key
+// before it reads anything, so the right key gets "400 No photos", and no
+// model is called. Throws an EndpointError otherwise, 401 for a wrong key.
+export async function checkKey(
+  url: string,
+  key: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  const response = await fetchImpl(endpointURL(url), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}` },
+    body: new FormData(),
+  });
+  if (response.status !== 400) throw await endpointError(response);
+}
+
 // A reader for the deployment at `url`, with its benchmark key. A refused or
-// failed request throws, with the status and the endpoint's message.
+// failed request throws an EndpointError.
 export function endpointReader(
   url: string,
   key: string,
   fetchImpl: typeof fetch = fetch,
 ): Reader {
-  const endpoint = new URL("/api/benchmark/photo-import", url);
+  const endpoint = endpointURL(url);
   return async (photos, signal) => {
     const body = new FormData();
     for (const photo of photos) body.append("photo", photo);
@@ -41,15 +82,7 @@ export function endpointReader(
       body,
       signal,
     });
-    if (!response.ok) {
-      const message = await response
-        .json()
-        .then((json: unknown) => (json as { error?: unknown }).error)
-        .catch(() => undefined);
-      throw new Error(
-        `${String(response.status)}${typeof message === "string" ? ` ${message}` : ""}`,
-      );
-    }
+    if (!response.ok) throw await endpointError(response);
     const { usage, ...answer } = (await response.json()) as PhotoAnswer & {
       usage: Usage;
     };
