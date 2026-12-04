@@ -33,7 +33,7 @@ describe("picking the photo model", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     const model = pickPhotoModel({ ...env, PHOTO_MODEL: "fake" });
-    expect(await model([], signal())).toBe(fakeAnswer);
+    expect((await model([], signal())).text).toBe(fakeAnswer);
     expect(fetch).not.toHaveBeenCalled();
   });
 

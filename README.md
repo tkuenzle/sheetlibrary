@@ -31,4 +31,15 @@ printf 'BETTER_AUTH_SECRET=%s\nPHOTO_MODEL=fake\n' "$(openssl rand -base64 32)" 
 
 Locally, sign-in emails aren't sent. The dev server prints where it saved each one, with the link inside.
 
+## Photo benchmark key
+
+The photo benchmark reads photos through `POST /api/benchmark/photo-import`, which takes only a benchmark key, never a session. Production and the preview each have one, kept as the Worker secret `PHOTO_BENCHMARK_KEY`. Set a new one with your wrangler login:
+
+```sh
+just benchmark-key            # production
+just benchmark-key preview    # pull request previews
+```
+
+The recipe prints the key once; keep it in your password manager. Running it again replaces the key, and the old one stops working. Deploys need the key to be set. To try the endpoint locally, add `PHOTO_BENCHMARK_KEY=<any key>` to `apps/web/.dev.vars`.
+
 Run `just` to see all recipes.

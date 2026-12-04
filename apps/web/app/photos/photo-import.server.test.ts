@@ -71,9 +71,13 @@ describe("photo import API", () => {
   // Scenario "Only the sheet".
   it("answers with only the sheet, its title and artist", async () => {
     const model: PhotoModel = () =>
-      Promise.resolve(
-        "{title: Song}\n{artist: Band}\n{comment: Model's note}\n[C]La",
-      );
+      Promise.resolve({
+        text: "{title: Song}\n{artist: Band}\n{comment: Model's note}\n[C]La",
+        model: "claude-opus-5-5",
+        inputTokens: 1000,
+        outputTokens: 500,
+        dollars: 0.014,
+      });
     const response = await handlePhotoImport(
       request([page("one")]),
       "ana",

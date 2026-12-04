@@ -88,6 +88,21 @@ deploy:
     CI=true pnpm --filter web exec wrangler d1 migrations apply DB --remote --config wrangler.jsonc
     pnpm --filter web exec wrangler deploy
 
+# Set a new key for the photo benchmark endpoint in production, or the preview with `just benchmark-key preview`, and print it once. The old key stops working. Needs a wrangler login.
+benchmark-key env="production":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{ env }}" in
+        production) target="" ;;
+        preview) target="--env preview" ;;
+        *) echo "Usage: just benchmark-key [production|preview]" >&2; exit 1 ;;
+    esac
+    key=$(node -e 'console.log(require("node:crypto").randomBytes(32).toString("base64url"))')
+    # The top level of wrangler.jsonc is production; CLOUDFLARE_ENV would pick the preview.
+    unset CLOUDFLARE_ENV
+    printf '%s' "$key" | pnpm --filter web exec wrangler secret put PHOTO_BENCHMARK_KEY $target --config wrangler.jsonc
+    printf '\nNew benchmark key for {{ env }}, shown only this once:\n%s\n' "$key"
+
 # Check that the site responds with a 2xx status.
 smoke url="https://sheetlibrary.com":
     curl --fail --silent --show-error --output /dev/null --retry 5 --retry-delay 5 --retry-all-errors {{ url }}
