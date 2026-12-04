@@ -3,7 +3,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -14,25 +13,30 @@ import { readPhotoAnswer } from "chordsheet";
 import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fakeAnswer } from "../../app/photos/fake-photo-model.server";
 import { LONG_EDGE } from "../../app/photos/shrink";
+import { PRODUCTION_URL, type Reader, type Usage } from "./endpoint";
 import {
   type FailedReading,
   type Reading,
   readJson,
   rescoreRun,
-  runSetup,
-  type SetupFile,
+  runBenchmark,
+  type RunFile,
   type SongResult,
 } from "./run";
-import { findSetup, type Reader } from "./setups";
 import { summarize } from "./summary";
 
-const fake = findSetup("fake");
-if (!fake) throw new Error("No fake setup");
+// "Amazing Grace" (John Newton, 1779), in the public domain: the test set's
+// songs are under copyright and stay out of this repo.
+const SONG = `{title: Amazing Grace}
+{start_of_verse: Verse 1}
+[G]Amazing [G7]grace, how [C]sweet the [G]sound
+That saved a wretch like [D]me
+{end_of_verse}`;
 
 const ID = "k3X9vQ2mLp7a";
 const OTHER_ID = "Zq81mmNb0x_c";
+const PREVIEW_URL = "https://pr-12-sheetlibrary-preview.example.workers.dev";
 
 const dirs: string[] = [];
 
@@ -40,8 +44,7 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true });
 });
 
-// A test set with songs whose expected sheet is the fake's answer, "Amazing
-// Grace", which is in the public domain. Each has one photo, larger than
+// A test set whose songs all expect SONG. Each has one photo, larger than
 // the app sends.
 async function testSet(ids = [ID]): Promise<string> {
   const dir = mkdtempSync(join(tmpdir(), "photo-benchmark-"));
@@ -51,7 +54,7 @@ async function testSet(ids = [ID]): Promise<string> {
   })
     .jpeg()
     .toBuffer();
-  const { title, content } = readPhotoAnswer(fakeAnswer);
+  const { title, content } = readPhotoAnswer(SONG);
   ids.forEach((id, index) => {
     const song = join(dir, "songs", `amazing-grace-${String(index)}`);
     mkdirSync(join(song, "photos"), { recursive: true });
@@ -64,18 +67,25 @@ async function testSet(ids = [ID]): Promise<string> {
   return dir;
 }
 
-function reader(answers: (string | Error)[] = []): Reader {
+const USAGE: Usage = {
+  model: "claude-opus-5-5",
+  inputTokens: 4000,
+  outputTokens: 1500,
+  dollars: 0.046,
+};
+
+// A reader that answers with the given texts, read as the endpoint reads
+// answers, or fails with the given errors, and with SONG after them.
+function reader(
+  answers: (string | Error)[] = [],
+  usage: Usage = USAGE,
+): Reader {
   let call = 0;
   return vi.fn(() => {
-    const answer = answers[call++] ?? fakeAnswer;
+    const answer = answers[call++] ?? SONG;
     return answer instanceof Error
       ? Promise.reject(answer)
-      : Promise.resolve({
-          text: answer,
-          model: "fake",
-          inputTokens: 1000,
-          outputTokens: 500,
-        });
+      : Promise.resolve({ answer: readPhotoAnswer(answer), usage });
   });
 }
 
@@ -85,13 +95,13 @@ describe("run", () => {
   it("reads each song three times and writes the run", async () => {
     const dir = await testSet();
     const read = reader();
-    const { folder, results } = await runSetup({
+    const { folder, results } = await runBenchmark({
       testSet: dir,
-      setup: fake,
+      url: PRODUCTION_URL,
       reader: read,
       date: DATE,
     });
-    expect(folder).toBe("runs/2026-12-01-fake");
+    expect(folder).toBe("runs/2026-12-01-production");
     expect(read).toHaveBeenCalledTimes(3);
 
     const [photos] = vi.mocked(read).mock.calls[0] ?? [];
@@ -103,49 +113,75 @@ describe("run", () => {
     expect(size.width).toBe(LONG_EDGE);
 
     const root = join(dir, folder);
-    expect(readJson(join(root, "setup.json")) as SetupFile).toMatchObject({
-      setup: "fake",
+    expect(readJson(join(root, "run.json")) as RunFile).toMatchObject({
+      url: PRODUCTION_URL,
+      deployment: "production",
       variant: "photos",
       runsPerSong: 3,
       longEdge: LONG_EDGE,
     });
     expect(readdirSync(join(root, ID)).sort()).toEqual([
-      "answer-1.txt",
-      "answer-2.txt",
-      "answer-3.txt",
       "result.json",
+      "sheet-1.json",
+      "sheet-2.json",
+      "sheet-3.json",
     ]);
-    expect(readFileSync(join(root, ID, "answer-1.txt"), "utf8")).toBe(
-      fakeAnswer,
+    expect(readJson(join(root, ID, "sheet-1.json"))).toEqual(
+      readPhotoAnswer(SONG),
     );
     const result = readJson(join(root, ID, "result.json")) as SongResult;
     expect(result).toEqual(results[0]);
-    expect(result.readings.map((r) => (r as Reading).score)).toEqual([
-      100, 100, 100,
-    ]);
+    expect(result.readings[0]).toMatchObject({
+      score: 100,
+      model: "claude-opus-5-5",
+      inputTokens: 4000,
+      outputTokens: 1500,
+      dollars: 0.046,
+    });
+  });
+
+  it("names the run after the deployment", async () => {
+    for (const [url, name] of [
+      [PREVIEW_URL, "pr-12"],
+      ["http://localhost:5173", "local"],
+    ] as const) {
+      const dir = await testSet();
+      const { folder } = await runBenchmark({
+        testSet: dir,
+        url,
+        reader: reader(),
+        date: DATE,
+      });
+      expect(folder).toBe(`runs/2026-12-01-${name}`);
+    }
   });
 
   it("keeps a failed reading with its error, and goes on", async () => {
     const dir = await testSet();
-    const { results } = await runSetup({
+    const { results } = await runBenchmark({
       testSet: dir,
-      setup: fake,
-      reader: reader([new Error("The model stopped with refusal")]),
+      url: PRODUCTION_URL,
+      reader: reader([new Error("401 Not allowed")]),
       date: DATE,
     });
     const readings = results[0]?.readings ?? [];
     expect(readings[0]).toEqual({
       run: 1,
-      error: "The model stopped with refusal",
+      error: "401 Not allowed",
     } satisfies FailedReading);
     expect(readings).toHaveLength(3);
   });
 
   it("refuses to write over a run", async () => {
     const dir = await testSet();
-    const options = { testSet: dir, setup: fake, reader: reader(), date: DATE };
-    await runSetup(options);
-    await expect(runSetup(options)).rejects.toThrow(/already exists/);
+    const options = {
+      testSet: dir,
+      url: PRODUCTION_URL,
+      reader: reader(),
+      date: DATE,
+    };
+    await runBenchmark(options);
+    await expect(runBenchmark(options)).rejects.toThrow(/already exists/);
   });
 
   it("leaves out a song without the variant's photos", async () => {
@@ -154,18 +190,22 @@ describe("run", () => {
     mkdirSync(join(song, "prep-crop"));
     writeFileSync(
       join(song, "prep-crop", "01.jpg"),
-      readFileSync(join(song, "photos", "01.jpg")),
+      await sharp({
+        create: { width: 100, height: 100, channels: 3, background: "white" },
+      })
+        .jpeg()
+        .toBuffer(),
     );
     const log = vi.fn();
-    const { folder, results } = await runSetup({
+    const { folder, results } = await runBenchmark({
       testSet: dir,
-      setup: fake,
+      url: PRODUCTION_URL,
       reader: reader(),
       variant: "prep-crop",
       date: DATE,
       log,
     });
-    expect(folder).toBe("runs/2026-12-01-fake-prep-crop");
+    expect(folder).toBe("runs/2026-12-01-production-prep-crop");
     expect(results.map((result) => result.id)).toEqual([ID]);
     expect(log).toHaveBeenCalledWith(
       "songs/amazing-grace-1: no photos in prep-crop/, left out",
@@ -176,23 +216,20 @@ describe("run", () => {
 describe("rescore", () => {
   it("gives the same results for an unchanged run", async () => {
     const dir = await testSet([ID, OTHER_ID]);
-    const { folder, results } = await runSetup({
+    const { folder, results } = await runBenchmark({
       testSet: dir,
-      setup: fake,
+      url: PRODUCTION_URL,
       reader: reader(["{title: Amazing}\nAmazing grace"]),
       date: DATE,
     });
-    const answer = join(dir, folder, ID, "answer-1.txt");
-    const before = readFileSync(answer, "utf8");
     expect(rescoreRun(dir, folder)).toEqual(results);
-    expect(readFileSync(answer, "utf8")).toBe(before);
   });
 
   it("scores against the expected sheet as it is now", async () => {
     const dir = await testSet();
-    const { folder } = await runSetup({
+    const { folder } = await runBenchmark({
       testSet: dir,
-      setup: fake,
+      url: PRODUCTION_URL,
       reader: reader(),
       date: DATE,
     });
@@ -206,7 +243,7 @@ describe("rescore", () => {
     expect(result?.revision).toBe(3);
     const reading = result?.readings[0] as Reading;
     expect(reading.cost.title).toBe(1);
-    expect(reading.seconds).toBeGreaterThanOrEqual(0);
+    expect(reading.dollars).toBe(0.046);
     expect(existsSync(join(dir, folder, ID, "result.json"))).toBe(true);
   });
 });
@@ -214,18 +251,34 @@ describe("rescore", () => {
 describe("summary", () => {
   it("names songs by sheet id, without titles or lyrics", async () => {
     const dir = await testSet([ID, OTHER_ID]);
-    const { folder, results } = await runSetup({
+    const { folder, results } = await runBenchmark({
       testSet: dir,
-      setup: fake,
+      url: PRODUCTION_URL,
       reader: reader([new Error("refusal"), "{title: Amazing}\nAmazing grace"]),
       date: DATE,
     });
-    const setup = readJson(join(dir, folder, "setup.json")) as SetupFile;
-    const summary = summarize(folder, setup, results);
+    const run = readJson(join(dir, folder, "run.json")) as RunFile;
+    const summary = summarize(folder, run, results);
+    expect(summary).toContain("### production on photos");
+    expect(summary).toContain("Answered by claude-opus-5-5 (5)");
     expect(summary).toContain(`\`${ID}\``);
     expect(summary).toContain(`\`${OTHER_ID}\` | 100.0 | 100.0–100.0`);
     expect(summary).toContain("1 readings failed and are left out");
     expect(summary).toMatch(/\*\*Mean score \d+\.\d\*\*/);
     expect(summary).not.toMatch(/amazing|grace|wretch/i);
+  });
+
+  it("says when readings have no known cost", async () => {
+    const dir = await testSet();
+    const { folder, results } = await runBenchmark({
+      testSet: dir,
+      url: PRODUCTION_URL,
+      reader: reader([], { ...USAGE, model: "claude-other", dollars: null }),
+      date: DATE,
+    });
+    const run = readJson(join(dir, folder, "run.json")) as RunFile;
+    const summary = summarize(folder, run, results);
+    expect(summary).toContain("3 readings have no known cost");
+    expect(summary).toContain("| unknown |");
   });
 });

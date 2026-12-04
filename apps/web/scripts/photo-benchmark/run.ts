@@ -1,14 +1,13 @@
-// Runs a setup over the photo test set: reads each song's photos a few
-// times, scores each answer against the song's expected sheet, and writes
-// the answers and results into the test set. See
-// openspec/specs/photo-benchmark.
+// Runs the photo test set through a deployment's benchmark endpoint: reads
+// each song's photos a few times, scores each sheet it gets back against the
+// song's expected sheet, and writes the sheets and results into the test
+// set. See openspec/specs/photo-benchmark.
 //
-// runs/<date>-<setup>[-<variant>]/
-//   setup.json            the setup, the photo size, the prompt's hash, the costs
+// runs/<date>-<deployment>[-<variant>]/
+//   run.json              the URL, the photo variant and size, the costs
 //   <sheet id>/
-//     answer-1.txt …      the raw answers
-//     result.json         per reading: score, costs, tokens, dollars, seconds
-import { createHash } from "node:crypto";
+//     sheet-1.json …      the sheets the endpoint returned
+//     result.json         per reading: score, model, tokens, dollars, seconds
 import {
   existsSync,
   mkdirSync,
@@ -18,17 +17,12 @@ import {
 } from "node:fs";
 import { extname, join } from "node:path";
 
-import {
-  checkEnvelope,
-  PHOTO_ANSWER_PROMPT,
-  readPhotoAnswer,
-  type Sheet,
-} from "chordsheet";
+import { checkEnvelope, type PhotoAnswer, type Sheet } from "chordsheet";
 
 import { JPEG_QUALITY, LONG_EDGE, shrinkPhoto } from "../../app/photos/shrink";
 import { nodeImageTools } from "./node-image-tools";
+import { deploymentName, type Reader } from "./endpoint";
 import { COSTS, type Score, scoreAnswer } from "./score";
-import { dollars, type Reader, type Setup } from "./setups";
 
 export const RUNS_PER_SONG = 3;
 // The folder of photos as taken. Prepared photos (#110) are in folders next
@@ -37,16 +31,13 @@ export const RAW_PHOTOS = "photos";
 // Longer than the slowest song in the spike, 2 minutes, by far.
 const READING_TIMEOUT_MS = 10 * 60 * 1000;
 
-export interface SetupFile {
-  setup: string;
-  model: string;
-  settings: Record<string, string>;
-  prices: Setup["prices"];
+export interface RunFile {
+  url: string;
+  deployment: string;
   variant: string;
   runsPerSong: number;
   longEdge: number;
   jpegQuality: number;
-  promptHash: string;
   costs: typeof COSTS;
 }
 
@@ -55,11 +46,12 @@ export interface Reading extends Score {
   model: string;
   inputTokens: number;
   outputTokens: number;
-  dollars: number;
+  // Null when the endpoint doesn't know the model's price.
+  dollars: number | null;
   seconds: number;
 }
 
-// A reading that failed, such as a refusal. It has no score.
+// A reading that failed, such as a refusal or a 401. It has no score.
 export interface FailedReading {
   run: number;
   error: string;
@@ -151,36 +143,38 @@ async function shrunkPhotos(paths: string[]): Promise<File[]> {
   );
 }
 
-export function runFolder(date: string, setup: string, variant: string) {
-  const name = [date, setup, ...(variant === RAW_PHOTOS ? [] : [variant])];
+export function runFolder(date: string, deployment: string, variant: string) {
+  const name = [date, deployment, ...(variant === RAW_PHOTOS ? [] : [variant])];
   return join("runs", name.join("-"));
 }
 
-// Scores an answer against the song's expected sheet.
-function scoreText(sheet: Sheet, text: string): Score {
-  return scoreAnswer(sheet, readPhotoAnswer(text));
+function sheetFile(songRoot: string, run: number) {
+  return join(songRoot, `sheet-${String(run)}.json`);
 }
 
 export interface RunOptions {
   testSet: string;
-  setup: Setup;
+  // The deployment the reader reads through.
+  url: string;
   reader: Reader;
   variant?: string;
   date: string;
   log?: (message: string) => void;
 }
 
-// Runs a setup and writes the run into the test set. Returns the run's
-// folder, relative to the test set. Refuses to write over a run.
-export async function runSetup({
+// Runs the test set through a deployment and writes the run into the test
+// set. Returns the run's folder, relative to the test set. Refuses to write
+// over a run.
+export async function runBenchmark({
   testSet,
-  setup,
+  url,
   reader,
   variant = RAW_PHOTOS,
   date,
   log = () => undefined,
 }: RunOptions): Promise<{ folder: string; results: SongResult[] }> {
-  const folder = runFolder(date, setup.name, variant);
+  const deployment = deploymentName(url);
+  const folder = runFolder(date, deployment, variant);
   const root = join(testSet, folder);
   if (existsSync(root)) {
     throw new Error(`${folder} already exists. Remove it to run again.`);
@@ -188,19 +182,16 @@ export async function runSetup({
   const songs = readSongs(testSet, variant, log);
   if (songs.length === 0) throw new Error(`No song has photos in ${variant}/`);
   mkdirSync(root, { recursive: true });
-  const setupFile: SetupFile = {
-    setup: setup.name,
-    model: setup.model,
-    settings: setup.settings,
-    prices: setup.prices,
+  const runFile: RunFile = {
+    url,
+    deployment,
     variant,
     runsPerSong: RUNS_PER_SONG,
     longEdge: LONG_EDGE,
     jpegQuality: JPEG_QUALITY,
-    promptHash: createHash("sha256").update(PHOTO_ANSWER_PROMPT).digest("hex"),
     costs: COSTS,
   };
-  writeJson(join(root, "setup.json"), setupFile);
+  writeJson(join(root, "run.json"), runFile);
 
   const results: SongResult[] = [];
   for (const song of songs) {
@@ -216,22 +207,19 @@ export async function runSetup({
     for (let run = 1; run <= RUNS_PER_SONG; run++) {
       const started = performance.now();
       try {
-        const reading = await reader(
+        const { answer, usage } = await reader(
           photos,
           AbortSignal.timeout(READING_TIMEOUT_MS),
         );
         const seconds = (performance.now() - started) / 1000;
-        writeFileSync(
-          join(songRoot, `answer-${String(run)}.txt`),
-          reading.text,
-        );
-        const score = scoreText(song.sheet, reading.text);
+        writeJson(sheetFile(songRoot, run), answer);
+        const score = scoreAnswer(song.sheet, answer);
         result.readings.push({
           run,
-          model: reading.model,
-          inputTokens: reading.inputTokens,
-          outputTokens: reading.outputTokens,
-          dollars: dollars(setup, reading),
+          model: usage.model,
+          inputTokens: usage.inputTokens,
+          outputTokens: usage.outputTokens,
+          dollars: usage.dollars,
           seconds,
           ...score,
         });
@@ -252,17 +240,18 @@ export async function runSetup({
   return { folder, results };
 }
 
-// Scores a saved run again with the current scoring and expected sheets,
-// without calling the model. Tokens, dollars and seconds stay as they were.
+// Scores a saved run again from its saved sheets, with the current scoring
+// and expected sheets, without calling the endpoint. Tokens, dollars and
+// seconds stay as they were.
 export function rescoreRun(
   testSet: string,
   folder: string,
   log: (message: string) => void = () => undefined,
 ): SongResult[] {
   const root = join(testSet, folder);
-  const setup = readJson(join(root, "setup.json")) as SetupFile;
+  const run = readJson(join(root, "run.json")) as RunFile;
   const songs = new Map(
-    readSongs(testSet, setup.variant, log).map((song) => [song.sheet.id, song]),
+    readSongs(testSet, run.variant, log).map((song) => [song.sheet.id, song]),
   );
   return readResults(root).map((result) => {
     const song = songs.get(result.id);
@@ -276,11 +265,10 @@ export function rescoreRun(
       folder: song.folder,
       readings: result.readings.map((reading) => {
         if (isFailed(reading)) return reading;
-        const text = readFileSync(
-          join(root, result.id, `answer-${String(reading.run)}.txt`),
-          "utf8",
-        );
-        return { ...reading, ...scoreText(song.sheet, text) };
+        const answer = readJson(
+          sheetFile(join(root, result.id), reading.run),
+        ) as PhotoAnswer;
+        return { ...reading, ...scoreAnswer(song.sheet, answer) };
       }),
     };
     writeJson(join(root, result.id, "result.json"), rescored);

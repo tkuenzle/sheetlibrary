@@ -1,18 +1,11 @@
 {
   "extends": "../../tsconfig.base.json",
-  // The photo benchmark in scripts/ shrinks and reads photos with the app's
-  // own code.
-  "include": [
-    "*.ts",
-    "e2e/**/*.ts",
-    "scripts/**/*.ts",
-    "app/photos/shrink.ts",
-    "app/photos/*-model.server.ts"
-  ],
+  // The photo benchmark in scripts/ shrinks photos with the app's own code.
+  "include": ["*.ts", "e2e/**/*.ts", "scripts/**/*.ts", "app/photos/shrink.ts"],
   "exclude": ["worker-configuration.d.ts"],
   "compilerOptions": {
     "composite": true,
-    "lib": ["ES2023", "DOM", "DOM.Iterable", "ESNext.TypedArrays"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"]
   }
 }
