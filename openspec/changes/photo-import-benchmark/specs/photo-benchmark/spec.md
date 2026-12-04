@@ -53,29 +53,33 @@ Each score SHALL show how many points each kind of mistake took: words, punctuat
 - **WHEN** an answer's only mistakes are chords on the wrong syllable
 - **THEN** all its lost points are shown under chord places
 
-### Requirement: Answers as the app gets them
-The script SHALL shrink the photos as the app does, send the app's prompt and call the model through the AI gateway, so a score is what users get.
+### Requirement: Answers as users get them
+The script SHALL shrink the photos as the app does and send them to a deployment's benchmark endpoint, so a score is what users of that deployment get.
 
 #### Scenario: A large photo
 - **WHEN** a song's photo is larger than the app sends
-- **THEN** the model gets it at the size and quality the app would send
+- **THEN** the endpoint gets it at the size and quality the app would send
 
-### Requirement: Runs per setup
-A run SHALL take one setup: a model, its settings and a photo variant of the test set. It SHALL read each song three times, and report each song's mean score and range, the mean of the song scores, and the worst song. A new model SHALL be added without changing how a run works.
+### Requirement: Runs per deployment
+A run SHALL take one deployment, production unless another URL is given, and one photo variant of the test set. It SHALL read each song three times, and report each song's mean score and range, the mean of the song scores, and the worst song. A reading that fails SHALL be kept with its error, left out of the scores, and counted in the report.
 
 #### Scenario: The baseline
-- **WHEN** the script runs Opus 5.5 at low effort on the raw photos
+- **WHEN** the script runs against production on the raw photos
 - **THEN** each song is read three times, and the report gives each song's mean and range, the overall mean and the worst song
 
+#### Scenario: A preview
+- **WHEN** the script is given the URL of a pull request's preview
+- **THEN** the songs are read by that preview, with the preview's key
+
 ### Requirement: Cost and time apart from the score
-A run SHALL report the cost and the time of each song. They SHALL NOT change the score.
+A run SHALL report the cost of each song as the endpoint gives it, and the time from sending the photos to the answer. They SHALL NOT change the score.
 
 #### Scenario: A slow answer
 - **WHEN** two answers are the same, and one took twice as long
 - **THEN** both get the same score
 
 ### Requirement: Lyrics stay private
-The raw answers and each song's results SHALL be kept in the private test set. This repo SHALL get only counts, with each song named by its sheet id.
+The sheets the endpoint returned and each song's results SHALL be kept in the private test set. This repo SHALL get only counts, with each song named by its sheet id.
 
 #### Scenario: The summary in this repo
 - **WHEN** a run's results are added to this repo
