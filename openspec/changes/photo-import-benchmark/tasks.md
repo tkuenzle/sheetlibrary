@@ -15,7 +15,7 @@
 - [x] 3.3 Score a saved run again from its saved sheets, without calling the endpoint. Verify with a test that an unchanged run gives the same results
 - [x] 3.4 Print the summary as Markdown: per sheet id the mean, range and points lost by kind, cost and time; the overall mean, the worst song, failed readings, and readings without a known cost. Verify with a test that it holds no title or lyrics
 - [x] 3.5 Rework `scripts/photo-benchmark.ts`: `--url`, production by default, and the key from `PHOTO_BENCHMARK_KEY`. Keep only `shrink.ts` from the app in `tsconfig.node.json`. Update the usage comment and the test set's README. Verify end to end against local dev with the fake model and a key in `.dev.vars`, on a clone of the test set
-- [ ] 3.6 Verify `just check` passes
+- [x] 3.6 Verify `just check` passes
 
 ## 4. The baseline
 
