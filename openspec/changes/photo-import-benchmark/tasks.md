@@ -20,7 +20,7 @@
 
 ## 4. The baseline
 
-- [ ] 4.1 Owner: run against production on the raw photos, with production's benchmark key. Commit the run to the test set, and add the printed summary to `docs/photo-benchmark.md`. Verify the doc names songs only by sheet id
+- [x] 4.1 Owner: run against production on the raw photos, with production's benchmark key. Commit the run to the test set, and add the printed summary to `docs/photo-benchmark.md`. Verify the doc names songs only by sheet id
 
 ## Workflow follow-up
 
