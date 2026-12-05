@@ -57,7 +57,8 @@ export function gptPhotoModel({
           model: "gpt-6.2-sol",
           instructions: PHOTO_ANSWER_PROMPT,
           input: [{ role: "user", content }],
-          reasoning: { effort: "high" },
+          // High was too slow on the full test set.
+          reasoning: { effort: "medium" },
           max_output_tokens: 64000,
           // The Responses API keeps responses for later turns unless told
           // not to. The photos are not kept.
