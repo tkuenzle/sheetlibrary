@@ -50,6 +50,45 @@ Points lost by kind are means over the readings.
 | `OjrfbVzess_1` | 91.6  | 89.2–95.0 | 0.3   | 0.0    | 1.2         | 5.6          | 0.0      | 1.1         | 0.0    | 0.3   | $0.04 | 6 s  |
 | `-8NEizVEEBgz` | 77.2  | 76.4–77.6 | 0.9   | 0.0    | 15.3        | 6.0          | 0.0      | 0.6         | 0.0    | 0.0   | $0.03 | 3 s  |
 
+### GPT 6.2 sol on raw photos, preview of #199 (2026-12-05)
+
+The preview of #199 at commit `e57a40e` (tag `benchmark/2026-12-05-pr-199`), before #200: GPT 6.2 sol at medium reasoning, the photos as taken at original detail, no prompt caching, and the prompt written for Claude, unchanged. A run at high reasoning was stopped partway, since it was too slow.
+
+https://pr-199-sheetlibrary-preview.timon-kuenzle.workers.dev. 3 readings per song, photos at 2236 px. Answered by gpt-6.2-sol (30).
+
+**Mean score 86.4**, worst song `DaYp6kvE9mGv` at 51.8. $0.02 and 16 s per reading on average.
+
+Points lost by kind are means over the readings.
+
+| Sheet          | Score | Range       | Words | Punct. | Chord names | Chord places | Sections | Line breaks | Labels | Title | Cost  | Time |
+| -------------- | ----- | ----------- | ----- | ------ | ----------- | ------------ | -------- | ----------- | ------ | ----- | ----- | ---- |
+| `Rz8kumo1cC9R` | 92.8  | 91.4–93.5   | 0.0   | 0.0    | 6.5         | 0.7          | 0.0      | 0.0         | 0.0    | 0.0   | $0.03 | 22 s |
+| `BPxmB7N6730z` | 96.9  | 96.8–97.1   | 0.1   | 0.0    | 0.0         | 2.4          | 0.0      | 0.5         | 0.0    | 0.0   | $0.03 | 25 s |
+| `9b8uaklHI0HX` | 92.8  | 91.6–94.0   | 3.6   | 0.0    | 0.0         | 3.2          | 0.0      | 0.4         | 0.0    | 0.0   | $0.02 | 8 s  |
+| `rReT3wMydSmf` | 57.5  | 47.1–78.4   | 10.3  | 0.0    | 30.3        | 0.0          | 0.5      | 1.2         | 0.3    | 0.0   | $0.02 | 12 s |
+| `DaYp6kvE9mGv` | 51.8  | 51.4–52.5   | 19.9  | 0.0    | 21.9        | 3.8          | 0.9      | 1.2         | 0.5    | 0.0   | $0.02 | 12 s |
+| `xD6UeVo6tHdp` | 100.0 | 100.0–100.0 | 0.0   | 0.0    | 0.0         | 0.0          | 0.0      | 0.0         | 0.0    | 0.0   | $0.01 | 3 s  |
+| `bB0NKlzuY6tc` | 95.4  | 93.5–97.2   | 1.2   | 0.5    | 0.0         | 1.7          | 0.9      | 0.0         | 0.2    | 0.0   | $0.03 | 24 s |
+| `UUQemVkVs0Ca` | 84.8  | 71.7–91.7   | 8.1   | 0.1    | 4.8         | 1.6          | 0.0      | 0.5         | 0.0    | 0.0   | $0.02 | 21 s |
+| `OjrfbVzess_1` | 94.0  | 93.8–94.3   | 0.0   | 0.0    | 0.0         | 5.4          | 0.0      | 0.6         | 0.0    | 0.0   | $0.02 | 17 s |
+| `-8NEizVEEBgz` | 98.1  | 97.4–98.7   | 0.0   | 0.0    | 0.0         | 1.3          | 0.0      | 0.6         | 0.0    | 0.0   | $0.02 | 11 s |
+
+Compared with the baseline, GPT reads 8 songs better and 2 much worse:
+
+| Sheet          | Opus 5.5 | GPT 6.2 sol | Change   |
+| -------------- | -------- | ----------- | -------- |
+| `Rz8kumo1cC9R` | 75.4     | 92.8        | +17.4    |
+| `BPxmB7N6730z` | 95.6     | 96.9        | +1.3     |
+| `9b8uaklHI0HX` | 89.6     | 92.8        | +3.2     |
+| `rReT3wMydSmf` | 75.3     | 57.5        | −17.8    |
+| `DaYp6kvE9mGv` | 92.2     | 51.8        | −40.4    |
+| `xD6UeVo6tHdp` | 98.3     | 100.0       | +1.7     |
+| `bB0NKlzuY6tc` | 91.7     | 95.4        | +3.7     |
+| `UUQemVkVs0Ca` | 69.4     | 84.8        | +15.4    |
+| `OjrfbVzess_1` | 91.6     | 94.0        | +2.4     |
+| `-8NEizVEEBgz` | 77.2     | 98.1        | +20.9    |
+| **Mean**       | **85.6** | **86.4**    | **+0.8** |
+
 ### German note names: #200 on raw photos (2026-12-07)
 
 The baseline with the prompt from #200, which asks for English note names and translates German ones (#127). On `rReT3wMydSmf`, which prints `H` and `-is`, every chord now comes in right: it lost 20.5 points to chord names before, and none now. `DaYp6kvE9mGv` fell from 92.2 to 70.1 for another reason: its page prints the refrain once with the verses stacked, and all three readings left out the middle refrain. That cost 11 points in chord names, though each chord read was right (#201).
