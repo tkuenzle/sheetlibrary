@@ -4,7 +4,7 @@
 // set. Prints a summary in Markdown, for docs/photo-benchmark.md. See
 // openspec/specs/photo-benchmark.
 //
-// Usage: pnpm --filter web photo-benchmark <test set> [--url <deployment>] [--variant <folder>]
+// Usage: pnpm --filter web photo-benchmark <test set> [--url <deployment>] [--variant <folder>] [--song <sheet id>]
 //        pnpm --filter web photo-benchmark <test set> --rescore runs/<run>
 //
 // <test set> is a checkout of the test set repo. --url picks the deployment,
@@ -12,9 +12,11 @@
 // http://localhost:5173 for local dev. Set PHOTO_BENCHMARK_KEY to that
 // deployment's benchmark key (`just benchmark-key`, or .dev.vars for local
 // dev). --variant picks the folder of photos in each song, photos (as taken)
-// by default. --rescore scores a saved run again from its saved sheets,
-// without calling the endpoint. A key the deployment refuses stops the run,
-// before it starts or as soon as it is refused.
+// by default. --song reads only the song with that sheet id, as a quick check
+// before a full run, into a run folder of its own. --rescore scores a saved
+// run again from its saved sheets, without calling the endpoint. A key the
+// deployment refuses stops the run, before it starts or as soon as it is
+// refused.
 //
 // Review and commit the run in the test set yourself.
 import { resolve } from "node:path";
@@ -25,7 +27,7 @@ import { runnerImport } from "vite";
 
 import type { RunFile } from "./photo-benchmark/run";
 
-const USAGE = `Usage: photo-benchmark <test set> [--url <deployment>] [--variant <folder>]
+const USAGE = `Usage: photo-benchmark <test set> [--url <deployment>] [--variant <folder>] [--song <sheet id>]
        photo-benchmark <test set> --rescore runs/<run>`;
 
 const { values, positionals } = parseArgs({
@@ -33,6 +35,7 @@ const { values, positionals } = parseArgs({
   options: {
     url: { type: "string" },
     variant: { type: "string" },
+    song: { type: "string" },
     rescore: { type: "string" },
   },
 });
@@ -78,7 +81,13 @@ function readRunFile(folder: string): RunFile {
 
 try {
   if (values.rescore !== undefined) {
-    if (values.variant !== undefined || values.url !== undefined) fail(USAGE);
+    if (
+      values.variant !== undefined ||
+      values.url !== undefined ||
+      values.song !== undefined
+    ) {
+      fail(USAGE);
+    }
     // Relative to the test set, as the run printed it.
     const folder = values.rescore.replace(/\/$/, "");
     const results = run.rescoreRun(testSet, folder, log);
@@ -93,6 +102,7 @@ try {
       reader: endpointReader(url, key),
       checkKey: () => checkKey(url, key),
       ...(values.variant === undefined ? {} : { variant: values.variant }),
+      ...(values.song === undefined ? {} : { song: values.song }),
       date: new Date().toLocaleDateString("sv-SE"),
       log,
     });

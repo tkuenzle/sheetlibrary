@@ -37,6 +37,12 @@ Alternative: a second URL var. Two values that must point at the same gateway, f
 
 `OPENAI_API_KEY` is a Worker secret like `ANTHROPIC_API_KEY`, with one key for the preview and one for production. The PR adds it to the preview's required secrets only. Production gets it only if GPT wins, so production never needs a key it doesn't use. `pickPhotoModel` throws when the chosen model's key is missing, as it throws for an unknown `PHOTO_MODEL`.
 
+### One song in its own run folder
+
+`--song <sheet id>` keeps only the song whose expected sheet has that id, and reads it three times as a full run does. The run goes in `runs/<date>-<deployment>[-<variant>]-<sheet id>/`, so a quick check doesn't block the full run of the same day, which refuses to write over a run. `run.json` records the song. An id that no song has stops the script before the key check, so nothing is written and the endpoint isn't called. The id is taken as given: one song, not a list.
+
+Alternative: a copy of the test set with one song. Works without code, but it's easy to get wrong and the run doesn't say it was partial.
+
 ## Risks / Trade-offs
 
 - [High reasoning may use enough output tokens to cost as much as Opus] → The benchmark reports tokens and cost per reading. Medium reasoning is the next try if quality holds and cost doesn't.
@@ -49,7 +55,7 @@ Alternative: a second URL var. Two values that must point at the same gateway, f
 1. The owner makes an OpenAI key for the preview, with a spending cap, and sets it as `OPENAI_API_KEY` on the preview Worker before the PR's first push that requires it.
 2. The PR's preview runs GPT. The benchmark runs it on the raw photos, and the run goes in `docs/photo-benchmark.md` with the commit the preview ran.
 3. The owner and Claude decide whether to switch from the numbers.
-4. If GPT wins: a production key, `OPENAI_API_KEY` in production's required secrets, `PHOTO_MODEL` `gpt` in production. If it loses: revert the GPT code, the dependency, the preview's `PHOTO_MODEL` and its required secret, and this change's spec delta. Keep the run.
+4. If GPT wins: a production key, `OPENAI_API_KEY` in production's required secrets, `PHOTO_MODEL` `gpt` in production. If it loses: revert the GPT code, the dependency, the preview's `PHOTO_MODEL` and its required secret, and the `photo-import` spec delta. Keep the gateway URL change, `--song` and the run.
 5. Merge with a merge commit, never a squash, so the commit the preview ran stays in main's history.
 
 Rollback after a switch: set production's `PHOTO_MODEL` back to `claude`.
