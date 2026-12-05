@@ -16,7 +16,7 @@
 
 - [x] 3.1 Owner: make an OpenAI key for the preview with a spending cap, and set it with `wrangler secret put OPENAI_API_KEY --env preview`. Verify `wrangler secret list --env preview` shows it
 - [x] 3.2 Add `--song <sheet id>` to the benchmark: read only that song, three times, into `runs/<date>-<deployment>[-<variant>]-<sheet id>/` with the song in `run.json`, and stop before the key check for an id no song has. Update the usage comment. Verify with tests for a one-song run among two songs, its folder name, and an unknown id that writes nothing and reads nothing
-- [ ] 3.3 Set the preview's `PHOTO_MODEL` to `gpt` and add `OPENAI_API_KEY` to its required secrets. Update the comments in `wrangler.jsonc` and `photo-model.server.ts`. Verify the preview deploys, and that a `--song` run against it names `gpt-6.2-sol` as the model, with output tokens that include the reasoning
+- [x] 3.3 Set the preview's `PHOTO_MODEL` to `gpt` and add `OPENAI_API_KEY` to its required secrets. Update the comments in `wrangler.jsonc` and `photo-model.server.ts`. Verify the preview deploys, and that a `--song` run against it names `gpt-6.2-sol` as the model, with output tokens that include the reasoning
 
 ## 4. The run
 

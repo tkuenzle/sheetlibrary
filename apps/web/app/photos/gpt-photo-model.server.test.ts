@@ -124,6 +124,7 @@ describe("GPT photo model", () => {
       reasoning: { effort: "high" },
       max_output_tokens: 64000,
       store: false,
+      prompt_cache_options: { mode: "explicit" },
       stream: true,
       input: [
         {
