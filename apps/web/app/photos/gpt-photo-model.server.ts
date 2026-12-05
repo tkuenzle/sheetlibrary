@@ -62,6 +62,11 @@ export function gptPhotoModel({
           // The Responses API keeps responses for later turns unless told
           // not to. The photos are not kept.
           store: false,
+          // OpenAI caches the start of each request unless told not to: the
+          // prompt and the photos. Every song's photos are new, so the cache
+          // is only written, at a higher price, and it keeps the photos for at
+          // least 30 minutes. "explicit" with no cache points caches nothing.
+          prompt_cache_options: { mode: "explicit" },
         },
         { signal },
       )
