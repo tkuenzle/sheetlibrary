@@ -14,7 +14,7 @@
 
 ## 3. The preview
 
-- [ ] 3.1 Owner: make an OpenAI key for the preview with a spending cap, and set it with `wrangler secret put OPENAI_API_KEY --env preview`. Verify `wrangler secret list --env preview` shows it
+- [x] 3.1 Owner: make an OpenAI key for the preview with a spending cap, and set it with `wrangler secret put OPENAI_API_KEY --env preview`. Verify `wrangler secret list --env preview` shows it
 - [ ] 3.2 Set the preview's `PHOTO_MODEL` to `gpt` and add `OPENAI_API_KEY` to its required secrets. Update the comments in `wrangler.jsonc` and `photo-model.server.ts`. Verify the preview deploys, and that the benchmark endpoint names `gpt-6.2-sol` as the model for one song
 
 ## 4. The run
