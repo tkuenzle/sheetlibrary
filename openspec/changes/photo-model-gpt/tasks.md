@@ -15,7 +15,8 @@
 ## 3. The preview
 
 - [x] 3.1 Owner: make an OpenAI key for the preview with a spending cap, and set it with `wrangler secret put OPENAI_API_KEY --env preview`. Verify `wrangler secret list --env preview` shows it
-- [ ] 3.2 Set the preview's `PHOTO_MODEL` to `gpt` and add `OPENAI_API_KEY` to its required secrets. Update the comments in `wrangler.jsonc` and `photo-model.server.ts`. Verify the preview deploys, and that the benchmark endpoint names `gpt-6.2-sol` as the model for one song
+- [x] 3.2 Add `--song <sheet id>` to the benchmark: read only that song, three times, into `runs/<date>-<deployment>[-<variant>]-<sheet id>/` with the song in `run.json`, and stop before the key check for an id no song has. Update the usage comment. Verify with tests for a one-song run among two songs, its folder name, and an unknown id that writes nothing and reads nothing
+- [ ] 3.3 Set the preview's `PHOTO_MODEL` to `gpt` and add `OPENAI_API_KEY` to its required secrets. Update the comments in `wrangler.jsonc` and `photo-model.server.ts`. Verify the preview deploys, and that a `--song` run against it names `gpt-6.2-sol` as the model, with output tokens that include the reasoning
 
 ## 4. The run
 
@@ -25,7 +26,7 @@
 ## 5. The outcome
 
 - [ ] 5.1 If GPT wins: check how long OpenAI and Anthropic keep API data, and note it in the PR. The owner sets a production OpenAI key with a spending cap. Set production's `PHOTO_MODEL` to `gpt` and add `OPENAI_API_KEY` to its required secrets. Verify `just check` passes and, after the merge, that the production benchmark endpoint names `gpt-6.2-sol`
-- [ ] 5.2 If GPT loses: revert the GPT model, its tests, the `openai` dependency, the preview's `PHOTO_MODEL` and required secret, and this change's spec delta, with `skip_specs: true` in `.openspec.yaml`. Keep the gateway URL change and the run. Verify `just check` and `openspec validate photo-model-gpt` pass, and that the preview reads with Claude again
+- [ ] 5.2 If GPT loses: revert the GPT model, its tests, the `openai` dependency, the preview's `PHOTO_MODEL` and required secret, and the `photo-import` spec delta. Keep the gateway URL change, `--song` and the run. Verify `just check` and `openspec validate photo-model-gpt` pass, and that the preview reads with Claude again
 
 ## Workflow follow-up
 
