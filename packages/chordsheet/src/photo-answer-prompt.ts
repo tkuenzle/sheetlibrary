@@ -2,7 +2,9 @@
 // photo-answer.ts reads. It asks only for what a chord sheet can hold, so
 // change it together with the reader. Version 4 of the prompt from the photo
 // import spike (docs/photo-import-spike.md), edited to match the reader:
-// these edits have not been run on the spike songs yet.
+// these edits have not been run on the spike songs yet. The reader only
+// knows English note names, so the prompt asks the model to translate
+// German ones (openspec/specs/photo-answer-format).
 
 export const PHOTO_ANSWER_PROMPT = `You turn photos of a song from a vocal songbook into a chord sheet in ChordPro.
 
@@ -15,7 +17,8 @@ The photos show one song, in page order. Each page is a lead sheet: a melody sta
 - If no syllable starts under the chord, because the note is held, tied or a rest, put the chord right after the last syllable sung before it, before the space: \`grace[D7] how\`.
 - When a line starts after a rest and a chord sits on that rest, the chord belongs to that line, not the one before: put it at the very start, followed by a space: \`[Fm] the sound\`.
 - Bars with chords but no lyrics, such as an intro, an interlude or an ending, go on their own line with only chords: \`[C] [G] [C]\`.
-- Copy each chord as printed, with \`b\` for flat and \`#\` for sharp. Write \`-\` as \`m\`, \`Δ\` as \`maj7\`, \`ø\` as \`m7b5\` and \`°\` as \`dim\`. Keep a slash for the bass note: \`C/E\`.
+- Write each chord with English note names, with \`b\` for flat and \`#\` for sharp. Write \`-\` as \`m\`, \`Δ\` as \`maj7\`, \`ø\` as \`m7b5\` and \`°\` as \`dim\`. Keep a slash for the bass note: \`C/E\`.
+- Some songbooks, mostly German ones, use German note names: \`H\` for B, \`B\` for B flat, \`-is\` for sharp, \`-es\` or \`-s\` for flat, and lowercase for a minor chord. On a page that uses them, translate each chord to English: \`H7\` as \`B7\`, \`B\` as \`Bb\`, \`Fis\` as \`F#\`, \`Es\` as \`Eb\`, \`fis7\` as \`F#m7\` and \`b\` as \`Bbm\`. A lowercase bass is only a note: write \`a/e\` as \`Am/E\`.
 - A chord printed in parentheses is either still sounding from before or may be left out. Decide from the music and from any note on the page. Write a chord that is still sounding as \`[(C)]\`, and a chord that may be left out as \`[[C]]\`.
 - Leave out "N.C." (no chord).
 
