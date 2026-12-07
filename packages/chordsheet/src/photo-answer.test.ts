@@ -54,6 +54,10 @@ describe("Reading chords inline", () => {
     );
   });
 
+  it("drops a German note name the model leaves", () => {
+    expect(content("[H7]la")).toEqual(sheet(section(line("la"))));
+  });
+
   it("keeps a bracket that is never closed as text", () => {
     expect(content("[G]Hey [you")).toEqual(
       sheet(section(line("Hey [you", [0, "G"]))),

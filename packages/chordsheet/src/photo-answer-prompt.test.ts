@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { readChord, writeChord } from "./chord-symbol";
 import { readPhotoAnswer } from "./photo-answer";
 import { PHOTO_ANSWER_PROMPT } from "./photo-answer-prompt";
 import type { Line } from "./sheet";
@@ -67,4 +68,37 @@ describe("The prompt's directives", () => {
       expect(sections, directive).toEqual([{ label, lines: [line("la")] }]);
     }
   });
+});
+
+// Each German chord the prompt translates, and the English chord it asks
+// for. A new translation in the prompt needs an entry here.
+const translations: Record<string, string> = {
+  H7: "B7",
+  B: "Bb",
+  Fis: "F#",
+  Es: "Eb",
+  fis7: "F#m7",
+  b: "Bbm",
+  "a/e": "Am/E",
+};
+
+describe("The prompt's German note names", () => {
+  const rule =
+    PHOTO_ANSWER_PROMPT.split("\n").find((text) =>
+      text.includes("German note names"),
+    ) ?? "";
+  const pairs = [...rule.matchAll(/`([^`]+)` as `([^`]+)`/g)].map(
+    (match) => [match[1] ?? "", match[2] ?? ""] as const,
+  );
+
+  it("each have a translation here", () => {
+    expect(Object.fromEntries(pairs)).toEqual(translations);
+  });
+
+  for (const [german, english] of Object.entries(translations)) {
+    it(`translate ${german} to a chord the reader reads`, () => {
+      const chord = readChord(english);
+      expect(chord && writeChord(chord)).toBe(english);
+    });
+  }
 });
