@@ -7,7 +7,7 @@
 
 ## 2. The benchmark
 
-- [ ] 2.1 Owner: run the benchmark against this PR's preview and add the run to `docs/photo-benchmark.md`, next to the baseline. Verify the German song's chord-name losses against the baseline, and that no other song gets worse beyond its range
+- [x] 2.1 Owner: run the benchmark against this PR's preview and add the run to `docs/photo-benchmark.md`, next to the baseline. Verify the German song's chord-name losses against the baseline, and that no other song gets worse beyond its range
 - [x] 2.2 Verify `just check` passes
 
 ## Workflow follow-up
