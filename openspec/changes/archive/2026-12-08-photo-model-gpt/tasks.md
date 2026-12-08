@@ -20,7 +20,7 @@
 
 ## 4. The run
 
-- [ ] 4.1 Owner: run the benchmark against the PR's preview on the raw photos, with the preview's key. Commit the run to the test set, and add its summary to `docs/photo-benchmark.md` with the commit the preview ran. Verify the doc names songs only by sheet id and counts refused readings
+- [x] 4.1 Owner: run the benchmark against the PR's preview on the raw photos, with the preview's key. Commit the run to the test set, and add its summary to `docs/photo-benchmark.md` with the commit the preview ran. Verify the doc names songs only by sheet id and counts refused readings
 - [x] 4.2 Decide with the owner whether production switches, from the run and the bar in the proposal's open questions. Record the decision and why in `docs/photo-benchmark.md`
 
 ## 5. The outcome
