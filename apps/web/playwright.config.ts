@@ -100,7 +100,7 @@ export default defineConfig({
   webServer: [
     {
       // The build copies the secrets from a local .dev.vars. With that file
-      // there, the server ignores `env`, and PHOTO_MODEL would be "claude".
+      // there, the server ignores `env`, and PHOTO_MODEL would be "gpt".
       // Each run starts with an empty database of its own, away from the one
       // `just dev` uses. It's emptied here because Playwright starts its
       // servers before any global setup. Never reused: a server left running

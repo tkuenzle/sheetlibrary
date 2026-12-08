@@ -16,7 +16,8 @@ function dollars(model: string, inputTokens: number, outputTokens: number) {
 }
 
 // Reads photos with Claude, through the AI gateway in infra/, which only
-// takes requests with its token. The model and effort are the ones the photo
+// takes requests with its token. gatewayURL is the gateway's base, without a
+// provider route. The model and effort are the ones the photo
 // import spike chose to start with (docs/photo-import-spike.md); #102 picks
 // the final ones.
 export function claudePhotoModel({
@@ -33,7 +34,7 @@ export function claudePhotoModel({
   // unified billing. So the key goes in x-api-key instead.
   const client = new Anthropic({
     apiKey: null,
-    baseURL: gatewayURL,
+    baseURL: `${gatewayURL}/anthropic`,
     defaultHeaders: {
       "x-api-key": apiKey,
       "cf-aig-authorization": `Bearer ${gatewayToken}`,
