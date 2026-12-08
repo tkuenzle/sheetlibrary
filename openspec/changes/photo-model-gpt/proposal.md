@@ -6,7 +6,7 @@ Photo import reads with Opus 5.5, at about $0.04 per reading. GPT 6.2 sol may re
 
 ## What Changes
 
-- Photo import can read with GPT 6.2 sol, through the same AI gateway, with a new `PHOTO_MODEL` value `gpt` next to `claude`. It reads with medium reasoning (high was too slow), the photos at full detail and the current prompt as it is. A second prompt is fine if the answer format stays the same.
+- Photo import can read with GPT 6.2 sol, through the same AI gateway, with a new `PHOTO_MODEL` value `gpt` next to `claude`. It reads with low reasoning (high and medium were too slow), the photos at full detail and the current prompt as it is. A second prompt is fine if the answer format stays the same.
 - When GPT refuses, the reading fails with an error. No other model is called. Opus never refused on the test set.
 - The pull request's preview reads with GPT and gets its own OpenAI key. Production stays on Claude while the PR is open.
 - The preview is benchmarked against the Opus baseline on the raw photos: 10 songs, 3 readings each. The run in `docs/photo-benchmark.md` names the commit the preview ran.

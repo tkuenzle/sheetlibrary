@@ -121,7 +121,7 @@ describe("GPT photo model", () => {
     expect(JSON.parse(init?.body as string)).toEqual({
       model: "gpt-6.2-sol",
       instructions: PHOTO_ANSWER_PROMPT,
-      reasoning: { effort: "medium" },
+      reasoning: { effort: "low" },
       max_output_tokens: 64000,
       store: false,
       prompt_cache_options: { mode: "explicit" },
