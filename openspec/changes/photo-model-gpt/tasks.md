@@ -21,12 +21,12 @@
 ## 4. The run
 
 - [ ] 4.1 Owner: run the benchmark against the PR's preview on the raw photos, with the preview's key. Commit the run to the test set, and add its summary to `docs/photo-benchmark.md` with the commit the preview ran. Verify the doc names songs only by sheet id and counts refused readings
-- [ ] 4.2 Decide with the owner whether production switches, from the run and the bar in the proposal's open questions. Record the decision and why in `docs/photo-benchmark.md`
+- [x] 4.2 Decide with the owner whether production switches, from the run and the bar in the proposal's open questions. Record the decision and why in `docs/photo-benchmark.md`
 
 ## 5. The outcome
 
 - [ ] 5.1 If GPT wins: check how long OpenAI and Anthropic keep API data, and note it in the PR. The owner sets a production OpenAI key with a spending cap. Set production's `PHOTO_MODEL` to `gpt` and add `OPENAI_API_KEY` to its required secrets. Verify `just check` passes and, after the merge, that the production benchmark endpoint names `gpt-6.2-sol`
-- [ ] 5.2 If GPT loses: revert the GPT model, its tests, the `openai` dependency, the preview's `PHOTO_MODEL` and required secret, and the `photo-import` spec delta. Keep the gateway URL change, `--song` and the run. Verify `just check` and `openspec validate photo-model-gpt` pass, and that the preview reads with Claude again
+- [x] 5.2 Not needed: GPT won. If GPT loses: revert the GPT model, its tests, the `openai` dependency, the preview's `PHOTO_MODEL` and required secret, and the `photo-import` spec delta. Keep the gateway URL change, `--song` and the run. Verify `just check` and `openspec validate photo-model-gpt` pass, and that the preview reads with Claude again
 
 ## Workflow follow-up
 

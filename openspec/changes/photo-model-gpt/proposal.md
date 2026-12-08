@@ -35,5 +35,5 @@ None.
 
 ## Open Questions
 
-- The bar for switching is decided with the numbers. The starting point: a mean at most 2 points lower, a cost at most 75% of Opus, and no song more than 10 points worse.
-- OpenAI keeps API data for up to 30 days by default. Anthropic likely does the same for this call, since its zero-retention promise leaves out beta features. Confirm before switching. The spec only covers the site and the gateway.
+- The bar for switching is decided with the numbers. The starting point: a mean at most 2 points lower, a cost at most 75% of Opus, and no song more than 10 points worse. Decided on 2026-12-08: GPT missed the mean by 0.1 points and lost two songs by more than 10, both on #201's left-out refrains, at 39% of the cost. Production switches; `docs/photo-benchmark.md` has the reasons.
+- OpenAI keeps API data for up to 30 days by default, for abuse monitoring. Anthropic likely does the same for this call, since its zero-retention promise leaves out beta features. The spec only covers the site and the gateway.

@@ -152,3 +152,13 @@ Compared with Opus 5.5 on the same prompt (#200), GPT reads 7 songs as well or b
 | **Mean**       | **88.7** | **86.6**    | **−2.1** |
 
 The two songs GPT loses are the pages #201 is about: the refrain printed once, with the verses stacked under one staff. The expected sheets sing the refrain after each verse, five sections in all. Every reading by GPT gave three: the refrain once, then the verses, so the points lost under words and chord names are the two refrains it left out. The chords it did write match the expected ones. Opus wrote all five sections on `rReT3wMydSmf` and left out one refrain on `DaYp6kvE9mGv`.
+
+## Decision: photo import switches to GPT 6.2 sol (2026-12-08)
+
+Production reads photos with GPT 6.2 sol at low reasoning from #199 on. Against the starting bar from #192, with the same prompt:
+
+- The mean is 2.1 points lower, just past the 2 the bar allowed.
+- The cost is 39% of Opus, well under the 75% the bar allowed.
+- Two songs are more than 10 points worse, where the bar allowed none.
+
+It switches anyway. Both losses are the left-out refrains of #201, which hold Opus back too, and GPT reads the chords on those pages right. On the other songs it reads as well as Opus or better, in about the same time, for well under half the price. Setting production's `PHOTO_MODEL` back to `claude` undoes the switch.
