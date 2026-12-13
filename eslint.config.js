@@ -14,6 +14,8 @@ export default defineConfig(
       "**/.wrangler/",
       "**/worker-configuration.d.ts",
       ".claude/",
+      // Throwaway spike scripts, run by hand outside the app.
+      "spikes/",
     ],
   },
   js.configs.recommended,
