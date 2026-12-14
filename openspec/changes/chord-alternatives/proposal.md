@@ -9,7 +9,7 @@ Audio import (#94) gets about 1 in 6 chords wrong, but the right chord is among 
 - A chord can carry alternatives: other chords that are likely at that spot, each with how likely it is, and how likely the chord itself is. Only chords the import is unsure of get them. Content stays at version 1.
 - Moving a sheet to another key moves the alternatives with their chord.
 - The editor highlights a chord that has alternatives with a warm tint.
-- Opening a highlighted chord shows "Also likely here" in the chord input: the alternatives, most likely first, with how likely each is. Picking one swaps it in on the sheet and keeps the input open, so the person can try each one, back and forth. The chord it replaced moves into the row.
+- Opening a highlighted chord shows "Likely here" in the chord input: the chord and its alternatives, most likely first, with how likely each is, and the chord on the letter marked. Picking one swaps it in on the sheet and moves the mark, and keeps the input open, so the person can try each one, back and forth. The row doesn't reorder.
 - Typing another chord over a highlighted one drops its alternatives, and the chord input's preview says so before Done: "Changes G to Am and drops the other chords".
 - "Keep C" in the chord input keeps the chord shown and drops its alternatives, and with them the highlight.
 - In edit mode, a note above the sheet says how many chords are highlighted, with "Keep all", which drops every chord's alternatives as one step to undo. The note goes away when none are left.
@@ -26,7 +26,7 @@ None.
 
 - `chord-sheet-model`: a chord may hold alternatives with their likelihood, and checking a sheet covers them.
 - `transposition`: moving chords to a key moves their alternatives too.
-- `chord-editor`: highlighted chords, the "Also likely here" row, trying an alternative, and "Keep".
+- `chord-editor`: highlighted chords, the "Likely here" row, trying an alternative, and "Keep".
 - `sheet-page`: the note with the number of highlighted chords and "Keep all".
 - `play-page`: the play view and print show no alternatives.
 

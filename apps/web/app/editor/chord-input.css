@@ -150,12 +150,21 @@
     outline: 1px solid transparent;
   }
 
-  /* An alternative: tinted like the chord it could replace, with how likely
-     it is. */
-  .chord-input-options li[data-alternative] {
+  /* A chord likely at the spot: tinted like the chord on the sheet, with how
+     likely it is. */
+  .chord-input-options li[data-guess] {
     gap: 6px;
     background: var(--check);
     color: var(--on-check);
+  }
+
+  /* The one on the letter: filled. A thicker outline in forced colors mode,
+     where backgrounds are gone. */
+  .chord-input-options li[data-current] {
+    background: var(--on-check);
+    color: var(--check);
+    outline-width: 3px;
+    outline-offset: -3px;
   }
 
   .chord-input-options li small {

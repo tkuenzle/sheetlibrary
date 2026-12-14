@@ -9,23 +9,23 @@ A chord with alternatives SHALL show highlighted, with a warm tint behind its la
 - **WHEN** a sheet has a G with the alternatives C and Em, and a D without alternatives
 - **THEN** the G is tinted and the D is not
 
-### Requirement: Also likely here
-When the chord input opens on a chord with alternatives, it SHALL show a row "Also likely here" with the alternatives, the most likely first, each with how likely it is as a whole percentage. A chord without alternatives SHALL NOT show the row.
+### Requirement: Likely here
+When the chord input opens on a chord with alternatives, it SHALL show a row "Likely here" with the chord and its alternatives, the most likely first, each with how likely it is as a whole percentage. The chord on the letter SHALL be marked as chosen. A chord without alternatives SHALL NOT show the row.
 
 #### Scenario: Opening a highlighted chord
 - **WHEN** the user opens a G at 0.52 with the alternatives C at 0.31 and Em at 0.12
-- **THEN** the row "Also likely here" shows "C 31%" and then "Em 12%"
+- **THEN** the row "Likely here" shows "G 52%", "C 31%" and "Em 12%", with G marked as chosen
 
 ### Requirement: Trying an alternative
-A click or tap on an alternative SHALL make it the chord on the letter, with the chord's mark kept, and put the chord it replaced into the row, with its likelihood. The chord SHALL stay highlighted, and the input SHALL stay open on the new chord. The arrow keys SHALL choose an alternative, and Enter SHALL then pick it. Each pick SHALL be one step to undo.
+A click or tap on an alternative SHALL make it the chord on the letter, with the chord's mark kept, and the chord it replaced SHALL become an alternative, with its likelihood. The row SHALL keep its order, and the mark SHALL move to the new chord. The chord SHALL stay highlighted, and the input SHALL stay open on the new chord. The arrow keys SHALL choose an alternative, and Enter SHALL then pick it. Each pick SHALL be one step to undo.
 
 #### Scenario: Trying C
-- **WHEN** the user opens a highlighted G and taps "C" in "Also likely here"
-- **THEN** C sits on the letter, still tinted, the input is open on C, and the row shows "G 52%" and "Em 12%"
+- **WHEN** the user opens a highlighted G and taps "C" in "Likely here"
+- **THEN** C sits on the letter, still tinted, the input is open on C, and the row still shows "G 52%", "C 31%" and "Em 12%", with C marked as chosen
 
 #### Scenario: Back to the first guess
 - **WHEN** the user then taps "G"
-- **THEN** G sits on the letter again, and the row shows "C 31%" and "Em 12%"
+- **THEN** G sits on the letter again, and G is marked as chosen
 
 #### Scenario: Done after trying
 - **WHEN** the user taps "C" on a highlighted G and then presses Done
@@ -51,7 +51,7 @@ On a chord with alternatives, the chord input SHALL offer "Keep" with the chord,
 
 #### Scenario: Keeping C
 - **WHEN** the user picks "C" on a highlighted G and then selects "Keep C"
-- **THEN** C sits on the letter without a tint, and opening it again shows no "Also likely here"
+- **THEN** C sits on the letter without a tint, and opening it again shows no "Likely here"
 
 #### Scenario: Undo a keep
 - **WHEN** the user keeps a chord and then undoes

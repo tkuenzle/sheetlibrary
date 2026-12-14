@@ -13,7 +13,7 @@ A chord gets two optional fields: `likelihood`, and `alternatives`, a list of `{
 - **A separate list next to the sheet**, keyed by section, line and position. Not chosen: every edit to the lyrics would have to move it.
 - **A list of guesses with the shown one marked by index.** Not chosen: every reader of a chord would have to look up which guess is shown, and the chord's root and suffix would no longer be plain fields.
 
-The chord keeps its own likelihood, so after a swap the chord it replaced can show in the row with its percentage. Alternatives carry no mark: the held or optional mark belongs to the spot, so it stays with whichever chord is shown.
+The chord keeps its own likelihood, so the row can show it with its percentage, before and after a swap. Alternatives carry no mark: the held or optional mark belongs to the spot, so it stays with whichever chord is shown.
 
 ### Having alternatives is the highlight
 
@@ -33,7 +33,7 @@ Every place that uses `symbolOf` to drop the id must keep `likelihood` and `alte
 
 ### The row in the chord input
 
-"Also likely here" goes above "Suggested", in the same listbox, so the arrow keys move through the alternatives first and focus stays in the field. That matters on a phone, where the keyboard must stay open. Each alternative is an option named like "C, 31%". After a pick, the input stays open, with its field set to the picked chord and the suggestions hidden again, as when a chord is first opened. Cancel closes the input; picks already made stay, and undo takes them back.
+The row "Likely here" holds the chord on the letter and its alternatives, the most likely first, with the chord on the letter marked as chosen. A pick only moves the mark: every chord keeps its likelihood, so the order stays, and equal likelihoods go by name. A first version showed only the alternatives, so a pick put the chord it replaced in the spot just tapped, which looked as if the tap hadn't worked. The row goes above "Suggested", in the same listbox, so the arrow keys move through it first and focus stays in the field. That matters on a phone, where the keyboard must stay open. Each chord is an option named like "C, 31%", and "G, 52%, chosen" for the one on the letter. After a pick, the input stays open, with its field set to the picked chord and the suggestions hidden again, as when a chord is first opened. Cancel closes the input; picks already made stay, and undo takes them back.
 
 ### Typing, Done and the suggestions
 

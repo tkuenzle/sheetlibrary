@@ -15,10 +15,10 @@
 ## 3. The app
 
 - [x] 3.1 Add the tokens `--check` and `--on-check` to `tokens.css` for light and dark. Style the tinted label, under the selected pill, with a dotted underline in forced colours. Verify in the browser in light, dark and forced colours
-- [x] 3.2 In the chord input, show "Also likely here" for a chord with alternatives, the most likely first, with whole percentages, in the shown key, in the same listbox before the suggestions. A pick swaps the chord and keeps the input open; add "Keep C". Verify with `chord-input` tests for the spec's scenarios "Opening a highlighted chord", "Trying C", "Back to the first guess", "Mark kept" and "Keeping C"
+- [x] 3.2 In the chord input, show "Likely here" for a chord with alternatives: the chord and its alternatives, the chord marked as chosen, the most likely first, with whole percentages, in the shown key, in the same listbox before the suggestions. A pick swaps the chord and keeps the input open; add "Keep C". Verify with `chord-input` tests for the spec's scenarios "Opening a highlighted chord", "Trying C", "Back to the first guess", "Mark kept" and "Keeping C"
 - [x] 3.3 On the sheet page, show the note with the number of chords to check and "Keep all", after the "How to edit" note, and disable "Keep all" while the page is read-only. Verify with tests for "Seven chords to check", "Keeping all" and "The last one kept"
 - [x] 3.4 Check that the play view and print show no tint and no alternatives. Verify with a play view test on a sheet with alternatives
-- [x] 3.5 Add the note, "Also likely here", "Keep C", "Keep all" and the label's spoken name to `docs/ui-text.md`. Verify the words in the app match it
+- [x] 3.5 Add the note, "Likely here", "Keep C", "Keep all" and the label's spoken name to `docs/ui-text.md`. Verify the words in the app match it
 - [x] 3.6 Add an end-to-end test in `sheet.spec.ts`, where sheets are saved: save a sheet with alternatives, open it in edit mode, try an alternative, keep it, and undo. Verify it passes locally
 - [x] 3.7 In the chord input's preview, say "Changes G to Am and drops the other chords" when typing a different chord over a chord with alternatives. Add it to `docs/ui-text.md`. Verify with `chord-input` tests for "Typing Am over a highlighted G", and with the end-to-end test for "Done after typing"
 

@@ -533,22 +533,26 @@ test("tries the alternatives of a highlighted chord, keeps one, and undoes", asy
   await tinted.click();
   const field = page.getByLabel("Chord", { exact: true });
   const alternatives = page
-    .getByRole("group", { name: "Also likely here" })
+    .getByRole("group", { name: "Likely here" })
     .getByRole("option");
   await expect(field).toHaveValue("G");
-  await expect(alternatives.nth(0)).toHaveAccessibleName("C, 31%");
-  await expect(alternatives.nth(1)).toHaveAccessibleName("Em, 12%");
+  const names = () =>
+    alternatives.evaluateAll((options) =>
+      options.map((option) => option.getAttribute("aria-label")),
+    );
+  expect(await names()).toEqual(["G, 52%, chosen", "C, 31%", "Em, 12%"]);
 
-  await alternatives.nth(0).click();
+  // The row stays in place: C takes the mark.
+  await alternatives.nth(1).click();
   await expect(field).toHaveValue("C");
   await expect(tinted).toHaveText("C, other chords likely");
-  await expect(alternatives.nth(0)).toHaveAccessibleName("G, 52%");
-  await expect(alternatives.nth(1)).toHaveAccessibleName("Em, 12%");
+  await expect(alternatives.nth(1)).toHaveAccessibleName("C, 31%, chosen");
+  expect(await names()).toEqual(["G, 52%", "C, 31%, chosen", "Em, 12%"]);
 
   await alternatives.nth(0).click();
   await expect(field).toHaveValue("G");
-  await expect(alternatives.nth(0)).toHaveAccessibleName("C, 31%");
-  await alternatives.nth(0).click();
+  await expect(alternatives.nth(0)).toHaveAccessibleName("G, 52%, chosen");
+  await alternatives.nth(1).click();
 
   await page.getByRole("button", { name: "Keep C" }).click();
   await expect(field).toHaveCount(0);
@@ -586,7 +590,7 @@ test("keeps the alternatives on Done without a change", async ({ page }) => {
   const field = page.getByLabel("Chord", { exact: true });
   const done = page.getByRole("button", { name: "Done", exact: true }).last();
   const alternatives = page
-    .getByRole("group", { name: "Also likely here" })
+    .getByRole("group", { name: "Likely here" })
     .getByRole("option");
   await firstLine(page).click();
 
@@ -596,15 +600,14 @@ test("keeps the alternatives on Done without a change", async ({ page }) => {
   await expect(tinted).toHaveText("G, other chords likely");
 
   await tinted.click();
-  await alternatives.nth(0).click();
+  await alternatives.nth(1).click();
   await expect(field).toHaveValue("C");
   await page.keyboard.press("Enter");
   await expect(field).toHaveCount(0);
   await expect(tinted).toHaveText("C, other chords likely");
 
   await tinted.click();
-  await expect(alternatives.nth(0)).toHaveAccessibleName("G, 52%");
-  await expect(alternatives.nth(1)).toHaveAccessibleName("Em, 12%");
+  await expect(alternatives.nth(1)).toHaveAccessibleName("C, 31%, chosen");
 });
 
 // Scenarios "Typing Am over a highlighted G" and "Done after typing".

@@ -3,7 +3,6 @@ import "./chord-input.css";
 import { Dock } from "chord-editor";
 import {
   type Alternative,
-  byLikelihood,
   type ChordSymbol,
   type GuessedChord,
   hasAlternatives,
@@ -31,9 +30,10 @@ import { Note } from "../ui/note";
 import { Popover } from "../ui/popover";
 
 // The chord input: a field for a chord, a preview of what it reads as, the
-// chord's alternatives, if it has any, and one row of suggestions. Below the chord's letter, or docked at the bottom
-// of the visible area, above the keyboard. Give it a new key each time it
-// opens, so it starts from `initial`. The caller focuses the field.
+// chord with its alternatives, if it has any, and one row of suggestions.
+// Below the chord's letter, or docked at the bottom of the visible area,
+// above the keyboard. Give it a new key each time it opens, so it starts
+// from `initial`. The caller focuses the field.
 export function ChordInput({
   inputRef,
   formRef,
@@ -92,13 +92,10 @@ export function ChordInput({
   // don't all narrow to the chord being edited.
   const [typed, setTyped] = useState(editing === null);
   const shown = suggestChords(typed ? text : "", sheetChords, sheetKey);
-  const alternatives = alsoLikely(editing);
-  // The alternatives come first, so the arrow keys reach them first.
+  const guesses = likelyHere(editing);
+  // The guesses come first, so the arrow keys reach them first.
   const options: Option[] = [
-    ...alternatives.map((alternative) => ({
-      kind: "alternative" as const,
-      alternative,
-    })),
+    ...guesses.map((guess) => ({ kind: "guess" as const, guess })),
     ...shown.map((suggestion) => ({
       kind: "suggestion" as const,
       suggestion,
@@ -176,8 +173,9 @@ export function ChordInput({
   }
 
   function choose(option: Option) {
-    if (option.kind === "alternative") tryAlternative(option.alternative.index);
-    else pick(option.suggestion.chord);
+    if (option.kind === "suggestion") pick(option.suggestion.chord);
+    // The chord shown is already on the letter.
+    else if (option.guess.index !== null) tryAlternative(option.guess.index);
   }
 
   function optionId(index: number) {
@@ -293,26 +291,31 @@ export function ChordInput({
           aria-label="Chords"
           hidden={options.length === 0}
         >
-          {editing && alternatives.length > 0 && (
+          {editing && guesses.length > 0 && (
             <div className="chord-input-group">
               <div className="chord-input-heading" aria-hidden="true">
-                Also likely here
+                Likely here
               </div>
               <div className="chord-input-row">
-                <ul role="group" aria-label="Also likely here">
-                  {alternatives.map((alternative, index) => {
-                    const written = writeChord(alternative);
-                    const percent = `${String(Math.round(alternative.likelihood * 100))}%`;
+                <ul role="group" aria-label="Likely here">
+                  {guesses.map((guess, index) => {
+                    const written = writeChord(guess);
+                    const percent = `${String(Math.round(guess.likelihood * 100))}%`;
+                    const current = guess.index === null;
                     return (
                       <li
-                        key={alternative.index}
+                        // By the chord, so a chip keeps its place and its
+                        // element when another is tried.
+                        key={written}
                         id={optionId(index)}
                         role="option"
                         aria-selected={index === chosen}
-                        aria-label={`${written}, ${percent}`}
-                        data-alternative=""
+                        aria-current={current || undefined}
+                        aria-label={`${written}, ${percent}${current ? ", chosen" : ""}`}
+                        data-guess=""
+                        data-current={current ? "" : undefined}
                         onClick={() => {
-                          tryAlternative(alternative.index);
+                          choose({ kind: "guess", guess });
                         }}
                       >
                         {written}
@@ -346,7 +349,7 @@ export function ChordInput({
               </div>
               <ul role="group" aria-label="Suggested">
                 {shown.map((suggestion, i) => {
-                  const index = alternatives.length + i;
+                  const index = guesses.length + i;
                   const written = writeChord(suggestion.chord);
                   return (
                     <li
@@ -389,18 +392,30 @@ export function ChordInput({
 }
 
 type Option =
-  | { kind: "alternative"; alternative: Alternative & { index: number } }
+  | { kind: "guess"; guess: Guess }
   | { kind: "suggestion"; suggestion: Suggestion };
 
-// The chord's alternatives, the most likely first, each with its index in
-// the chord's list, which `onTry` takes.
-export function alsoLikely(
-  chord: GuessedChord | null,
-): (Alternative & { index: number })[] {
-  return byLikelihood(
-    (chord?.alternatives ?? []).map((alternative, index) => ({
+// A chord likely at the spot: the chord shown, with `index` null, or one of
+// its alternatives, with its index in the chord's list, which `onTry` takes.
+export type Guess = Alternative & { index: number | null };
+
+// The chord and its alternatives, the most likely first, or none for a
+// chord without alternatives. Trying one keeps the order, as each chord
+// keeps its likelihood; equal ones go by name, so they don't swap either.
+export function likelyHere(chord: GuessedChord | null): Guess[] {
+  if (!chord?.alternatives?.length || chord.likelihood === undefined) {
+    return [];
+  }
+  const { root, suffix, bass, likelihood } = chord;
+  const guesses: Guess[] = [
+    { root, suffix, bass, likelihood, index: null },
+    ...chord.alternatives.map((alternative, index) => ({
       ...alternative,
       index,
     })),
+  ];
+  return guesses.sort(
+    (a, b) =>
+      b.likelihood - a.likelihood || writeChord(a).localeCompare(writeChord(b)),
   );
 }
