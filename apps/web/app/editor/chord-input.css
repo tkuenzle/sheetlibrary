@@ -170,11 +170,20 @@
     color: var(--chord);
   }
 
-  .chord-input-options li:hover,
   .chord-input-options li[aria-selected="true"] {
     background: var(--accent);
     box-shadow: none;
     color: var(--on-accent);
+  }
+
+  /* Only with a mouse: after a tap, a touch screen keeps :hover on the spot
+     tapped, which an alternative's pick fills with another chord. */
+  @media (hover: hover) {
+    .chord-input-options li:hover {
+      background: var(--accent);
+      box-shadow: none;
+      color: var(--on-accent);
+    }
   }
 
   .chord-input-actions {
