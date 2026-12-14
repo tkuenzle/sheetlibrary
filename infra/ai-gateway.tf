@@ -1,7 +1,8 @@
 # The AI gateway between the site and the model for photo import. It was
 # created by hand, so previews could use it before this was first applied.
 # Production and previews share it; their API keys keep the spending apart.
-# The Worker gets its URL from PHOTO_GATEWAY_URL in apps/web/wrangler.jsonc.
+# The Worker gets its base URL from PHOTO_GATEWAY_URL in apps/web/wrangler.jsonc,
+# and each model adds its provider's route, such as /anthropic or /openai.
 import {
   to = cloudflare_ai_gateway.sheetlibrary
   id = "${var.cloudflare_account_id}/sheetlibrary"

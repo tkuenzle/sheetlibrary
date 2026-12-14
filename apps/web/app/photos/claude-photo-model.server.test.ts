@@ -13,8 +13,7 @@ beforeAll(() => {
   });
 });
 
-const gatewayURL =
-  "https://gateway.ai.cloudflare.com/v1/account/sheetlibrary/anthropic";
+const gatewayURL = "https://gateway.ai.cloudflare.com/v1/account/sheetlibrary";
 
 function model() {
   return claudePhotoModel({
@@ -95,7 +94,7 @@ describe("Claude photo model", () => {
 
     expect(fetch).toHaveBeenCalledOnce();
     const [url, init] = fetch.mock.calls[0] ?? [];
-    expect(String(url)).toBe(`${gatewayURL}/v1/messages`);
+    expect(String(url)).toBe(`${gatewayURL}/anthropic/v1/messages`);
     const headers = new Headers(init?.headers);
     expect(headers.get("x-api-key")).toBe("test-key");
     expect(headers.get("authorization")).toBeNull();

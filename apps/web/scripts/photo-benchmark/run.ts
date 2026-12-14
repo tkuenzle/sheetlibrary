@@ -3,8 +3,9 @@
 // song's expected sheet, and writes the sheets and results into the test
 // set. See openspec/specs/photo-benchmark.
 //
-// runs/<date>-<deployment>[-<variant>]/
-//   run.json              the URL, the photo variant and size, the costs
+// runs/<date>-<deployment>[-<variant>][-<sheet id>]/
+//   run.json              the URL, the photo variant and size, the costs, and
+//                         the song, for a run of one song
 //   <sheet id>/
 //     sheet-1.json …      the sheets the endpoint returned
 //     result.json         per reading: score, model, tokens, dollars, seconds
@@ -39,6 +40,8 @@ export interface RunFile {
   longEdge: number;
   jpegQuality: number;
   costs: typeof COSTS;
+  // The sheet id of the only song read, for a run of one song.
+  song?: string;
 }
 
 export interface Reading extends Score {
@@ -154,8 +157,18 @@ function refused(error: unknown, url: string): Error | undefined {
   );
 }
 
-export function runFolder(date: string, deployment: string, variant: string) {
-  const name = [date, deployment, ...(variant === RAW_PHOTOS ? [] : [variant])];
+export function runFolder(
+  date: string,
+  deployment: string,
+  variant: string,
+  song?: string,
+) {
+  const name = [
+    date,
+    deployment,
+    ...(variant === RAW_PHOTOS ? [] : [variant]),
+    ...(song === undefined ? [] : [song]),
+  ];
   return join("runs", name.join("-"));
 }
 
@@ -171,6 +184,8 @@ export interface RunOptions {
   // Checks the key before the run starts, and throws when it's refused.
   checkKey?: () => Promise<void>;
   variant?: string;
+  // The sheet id of the only song to read. All songs when missing.
+  song?: string;
   date: string;
   log?: (message: string) => void;
 }
@@ -178,24 +193,34 @@ export interface RunOptions {
 // Runs the test set through a deployment and writes the run into the test
 // set. Returns the run's folder, relative to the test set. Refuses to write
 // over a run. Stops at a refused key: before the run, writing nothing, or
-// during it, keeping what it wrote.
+// during it, keeping what it wrote. A run of one song has its own folder, so
+// it doesn't block a full run of the same day.
 export async function runBenchmark({
   testSet,
   url,
   reader,
   checkKey,
   variant = RAW_PHOTOS,
+  song,
   date,
   log = () => undefined,
 }: RunOptions): Promise<{ folder: string; results: SongResult[] }> {
   const deployment = deploymentName(url);
-  const folder = runFolder(date, deployment, variant);
+  const folder = runFolder(date, deployment, variant, song);
   const root = join(testSet, folder);
   if (existsSync(root)) {
     throw new Error(`${folder} already exists. Remove it to run again.`);
   }
-  const songs = readSongs(testSet, variant, log);
-  if (songs.length === 0) throw new Error(`No song has photos in ${variant}/`);
+  const songs = readSongs(testSet, variant, log).filter(
+    ({ sheet }) => song === undefined || sheet.id === song,
+  );
+  if (songs.length === 0) {
+    throw new Error(
+      song === undefined
+        ? `No song has photos in ${variant}/`
+        : `No song with the sheet id ${song} has photos in ${variant}/`,
+    );
+  }
   await checkKey?.().catch((error: unknown) => {
     throw refused(error, url) ?? error;
   });
@@ -208,6 +233,7 @@ export async function runBenchmark({
     longEdge: LONG_EDGE,
     jpegQuality: JPEG_QUALITY,
     costs: COSTS,
+    ...(song === undefined ? {} : { song }),
   };
   writeJson(join(root, "run.json"), runFile);
 

@@ -27,8 +27,9 @@
   // Sign-in emails. On Workers Free, only verified addresses get them.
   "send_email": [{ "name": "EMAIL" }],
   // Set by hand with `wrangler secret put`. Local dev reads them from
-  // .dev.vars. Production and the preview have separate Anthropic API keys,
-  // AI gateway tokens and benchmark keys. `just benchmark-key` sets the
+  // .dev.vars. Production and the preview have separate OpenAI and Anthropic
+  // API keys, AI gateway tokens and benchmark keys. The Anthropic key stays
+  // so PHOTO_MODEL can go back to "claude". `just benchmark-key` sets the
   // benchmark key.
   "secrets": {
     "required": [
@@ -36,13 +37,16 @@
       "ANTHROPIC_API_KEY",
       "PHOTO_GATEWAY_TOKEN",
       "PHOTO_BENCHMARK_KEY",
+      "OPENAI_API_KEY",
     ],
   },
-  // Photo import reads photos with Claude through the AI gateway in infra/.
+  // Photo import reads photos with GPT through the AI gateway in infra/. GPT
+  // replaced Claude for its price; see docs/photo-benchmark.md.
+  // PHOTO_GATEWAY_URL is the gateway's base; each model adds its route.
   // Local dev and the end-to-end tests set PHOTO_MODEL to "fake".
   "vars": {
-    "PHOTO_MODEL": "claude",
-    "PHOTO_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/2a6fd0d4958405587e8d5fc78066a0fb/sheetlibrary/anthropic",
+    "PHOTO_MODEL": "gpt",
+    "PHOTO_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/2a6fd0d4958405587e8d5fc78066a0fb/sheetlibrary",
   },
   "env": {
     // Pull request previews. Select at build time with CLOUDFLARE_ENV=preview.
@@ -68,14 +72,15 @@
           "ANTHROPIC_API_KEY",
           "PHOTO_GATEWAY_TOKEN",
           "PHOTO_BENCHMARK_KEY",
+          "OPENAI_API_KEY",
         ],
       },
       "vars": {
         // Pull request tokens can't reach D1, so the preview applies its own
         // migrations through its binding. See openspec/specs/site-hosting.
         "PREVIEW_MIGRATIONS": "on",
-        "PHOTO_MODEL": "claude",
-        "PHOTO_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/2a6fd0d4958405587e8d5fc78066a0fb/sheetlibrary/anthropic",
+        "PHOTO_MODEL": "gpt",
+        "PHOTO_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/2a6fd0d4958405587e8d5fc78066a0fb/sheetlibrary",
       },
     },
   },

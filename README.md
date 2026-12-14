@@ -23,7 +23,7 @@ just fix                                            # fix formatting and lint
 just spec-check                                     # validate the OpenSpec specs and changes
 ```
 
-Sign-in needs a secret locally, and photo import uses a fake model instead of Claude. Set both once:
+Sign-in needs a secret locally, and photo import uses a fake model instead of GPT. Set both once:
 
 ```sh
 printf 'BETTER_AUTH_SECRET=%s\nPHOTO_MODEL=fake\n' "$(openssl rand -base64 32)" > apps/web/.dev.vars

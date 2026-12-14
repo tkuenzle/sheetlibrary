@@ -258,6 +258,59 @@ describe("run", () => {
       "songs/amazing-grace-1: no photos in prep-crop/, left out",
     );
   });
+
+  it("reads only the song given, into a folder of its own", async () => {
+    const dir = await testSet([ID, OTHER_ID]);
+    const read = reader();
+    const { folder, results } = await runBenchmark({
+      testSet: dir,
+      url: PREVIEW_URL,
+      reader: read,
+      song: OTHER_ID,
+      date: DATE,
+    });
+    expect(folder).toBe(`runs/2026-12-01-pr-12-${OTHER_ID}`);
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(results.map((result) => result.id)).toEqual([OTHER_ID]);
+    const root = join(dir, folder);
+    expect(readdirSync(root).sort()).toEqual([OTHER_ID, "run.json"]);
+    expect(readJson(join(root, "run.json")) as RunFile).toMatchObject({
+      song: OTHER_ID,
+    });
+
+    // The full run of the same day still has its own folder.
+    const full = await runBenchmark({
+      testSet: dir,
+      url: PREVIEW_URL,
+      reader: reader(),
+      date: DATE,
+    });
+    expect(full.folder).toBe("runs/2026-12-01-pr-12");
+    expect(readJson(join(dir, full.folder, "run.json"))).not.toHaveProperty(
+      "song",
+    );
+  });
+
+  it("stops at a sheet id no song has, before checking the key", async () => {
+    const dir = await testSet();
+    const read = reader();
+    const checkKey = vi.fn(() => Promise.resolve());
+    await expect(
+      runBenchmark({
+        testSet: dir,
+        url: PRODUCTION_URL,
+        reader: read,
+        checkKey,
+        song: OTHER_ID,
+        date: DATE,
+      }),
+    ).rejects.toThrow(
+      `No song with the sheet id ${OTHER_ID} has photos in photos/`,
+    );
+    expect(checkKey).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+    expect(existsSync(join(dir, "runs"))).toBe(false);
+  });
 });
 
 describe("rescore", () => {
