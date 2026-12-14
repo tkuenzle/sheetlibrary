@@ -14,6 +14,27 @@ describe("SheetView", () => {
     expect(html).not.toContain("<script");
   });
 
+  // Scenario "Playing an imported sheet": on the play view and on paper.
+  it("shows a chord with alternatives like any other, without them or a tint", () => {
+    const guessed = {
+      ...seedSong,
+      sections: seedSong.sections.map((section) => ({
+        ...section,
+        lines: section.lines.map((line) => ({
+          ...line,
+          chords: line.chords.map((chord) => ({
+            ...chord,
+            likelihood: 0.52,
+            alternatives: [{ root: "B", suffix: "m", likelihood: 0.31 }],
+          })),
+        })),
+      })),
+    };
+    expect(renderToString(<SheetView sheet={guessed} />)).toBe(
+      renderToString(<SheetView sheet={seedSong} />),
+    );
+  });
+
   it("passes the sizes the layout worked with to the CSS", () => {
     const html = renderToString(<SheetView sheet={seedSong} />);
     expect(html).toContain(

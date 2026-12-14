@@ -1,3 +1,4 @@
+export * from "./alternatives";
 export * from "./check";
 export * from "./chord-mark";
 export * from "./chord-symbol";

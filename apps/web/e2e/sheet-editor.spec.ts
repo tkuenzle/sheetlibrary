@@ -1647,7 +1647,10 @@ function labelField(page: Page) {
 
 // The suggestions of the label field or the chord input, whichever is open.
 function suggestions(page: Page) {
-  return page.getByRole("listbox", { name: "Suggestions" }).getByRole("option");
+  return page
+    .getByRole("listbox", { name: "Suggestions" })
+    .or(page.getByRole("group", { name: "Suggested" }))
+    .getByRole("option");
 }
 
 // Opens the label field of the section at `index`, which must be active, by

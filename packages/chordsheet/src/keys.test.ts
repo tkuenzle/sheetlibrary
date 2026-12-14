@@ -11,6 +11,7 @@ import {
   readKey,
   semitonesBetween,
   shapesKey,
+  sheetChords,
   songKey,
   stepKey,
   transposeChord,
@@ -18,7 +19,7 @@ import {
   versionKey,
   writeKey,
 } from "./keys";
-import { line, read, section, sheet } from "./test-helpers";
+import { guessed, line, read, section, sheet } from "./test-helpers";
 
 const major = (tonic: string): Key => ({ tonic, minor: false });
 const minor = (tonic: string): Key => ({ tonic, minor: true });
@@ -138,6 +139,17 @@ describe("Moving chords to a key", () => {
     expect(moved(major("C"), major("F#"), "C", "F", "G", "Am", "Bdim")).toEqual(
       ["F#", "B", "C#", "D#m", "E#dim"],
     );
+  });
+
+  // Scenario "Alternatives move too".
+  it("moves the alternatives and keeps the likelihoods", () => {
+    expect(
+      transposeChord(
+        guessed("G", 0.52, ["C", 0.31], ["Em", 0.12]),
+        major("C"),
+        major("D"),
+      ),
+    ).toEqual(guessed("A", 0.52, ["D", 0.31], ["F#m", 0.12]));
   });
 });
 
@@ -349,6 +361,27 @@ describe("A sheet's key", () => {
 
   it("is minor when the chords are", () => {
     expect(songKey(withChords(...greensleeves))).toEqual(minor("E"));
+  });
+
+  it("is guessed without the alternatives", () => {
+    const withGuesses = sheet(
+      section({
+        text: "xxxx",
+        chords: [
+          { at: 0, ...guessed("G", 0.5, ["Ebm", 0.3], ["Bbm", 0.2]) },
+          { at: 1, ...guessed("C", 0.5, ["Abm", 0.3]) },
+          { at: 2, ...read("D") },
+          { at: 3, ...read("G") },
+        ],
+      }),
+    );
+    expect(sheetChords(withGuesses).map((c) => c.root)).toEqual([
+      "G",
+      "C",
+      "D",
+      "G",
+    ]);
+    expect(songKey(withGuesses)).toEqual(major("G"));
   });
 
   it("is null without chords", () => {

@@ -38,6 +38,9 @@
   .chord-label.is-dragging     the label being dragged
   .chord-label.is-lifted       a label dragged by touch, lifted
   .chord-label.is-dimmed       a label of a section that isn't active
+  .chord-label.has-alternatives  a chord with alternatives, to check
+  .chord-label-note            the words a screen reader adds after such a
+                               chord (the `alternativesNote` option)
   .chord-dash                  the dash in a word split by chords
   .chord-dash.is-dimmed        the same, in a section that isn't active
   .chord-add                   the "+" under a letter, below the lyrics
@@ -157,6 +160,16 @@
   content: "";
   position: absolute;
   inset: -0.35em -0.3em;
+}
+
+/* Read by a screen reader, not shown, and not part of the label's size. */
+.chord-label-note {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /*

@@ -1,4 +1,4 @@
-import { writeMarkedChord } from "chordsheet";
+import { hasAlternatives, writeMarkedChord } from "chordsheet";
 import { type EditorState, Plugin } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
@@ -19,6 +19,9 @@ export interface ChordLayerOptions {
   onDragStart?: (id: string) => void;
   // A click below the lyrics adds a chord to the letter right after `pos`.
   onAddChord?: (pos: number, anchor: Anchor) => void;
+  // What a screen reader adds after a chord with alternatives, such as
+  // ", other chords likely". Without it, it adds nothing.
+  alternativesNote?: string;
 }
 
 // Moving the pointer this far turns a press on a label into a drag.
@@ -379,17 +382,23 @@ class ChordLayerView {
       this.layer.appendChild(label);
       this.labels.set(chord.id, label);
     }
-    const name = [
-      "chord-label",
-      chord.id === selected ? "is-selected" : "",
-      active ? "" : "is-inert",
-      dimmed ? "is-dimmed" : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
+    const name = labelClass(chord, selected, active, dimmed);
     if (label.className !== name) label.className = name;
     const text = writeMarkedChord(shownChord(this.view.state, chord));
-    if (label.textContent !== text) label.textContent = text;
+    const note = hasAlternatives(chord)
+      ? (this.options.alternativesNote ?? "")
+      : "";
+    if (label.dataset.text !== text || label.dataset.note !== note) {
+      label.textContent = text;
+      if (note) {
+        const hidden = document.createElement("span");
+        hidden.className = "chord-label-note";
+        hidden.textContent = note;
+        label.appendChild(hidden);
+      }
+      label.dataset.text = text;
+      label.dataset.note = note;
+    }
     if (label.style.transform) label.style.transform = "";
     return label;
   }
@@ -726,4 +735,22 @@ function setMargin(span: HTMLElement, side: Side, px: number) {
   if (span.style[side] === value) return false;
   span.style[side] = value;
   return true;
+}
+
+// The classes of a chord's label.
+export function labelClass(
+  chord: Chord,
+  selected: string | null,
+  active: boolean,
+  dimmed: boolean,
+): string {
+  return [
+    "chord-label",
+    chord.id === selected ? "is-selected" : "",
+    active ? "" : "is-inert",
+    dimmed ? "is-dimmed" : "",
+    hasAlternatives(chord) ? "has-alternatives" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }

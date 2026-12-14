@@ -1,6 +1,8 @@
 import {
+  byLikelihood,
   type MarkedChord,
   readMarkedChord,
+  writeChord,
   writeMarkedChord,
 } from "chordsheet";
 import type { Node } from "prosemirror-model";
@@ -12,6 +14,7 @@ import {
   type Transaction,
 } from "prosemirror-state";
 
+import { findChord, setChords } from "./chords";
 import { createEditorState } from "./editor";
 import {
   type Chord,
@@ -158,4 +161,45 @@ export function idOf(state: EditorState, chord: string) {
   });
   if (!id) throw new Error(`chord ${chord} not found`);
   return id;
+}
+
+// Gives the chord with this id a likelihood and alternatives, each given as
+// [chord text, likelihood], as an import would. Its own undo step.
+export function guess(
+  state: EditorState,
+  id: string,
+  likelihood: number,
+  ...alternatives: [string, number][]
+) {
+  const found = findChord(state.doc, id);
+  if (!found) throw new Error(`chord ${id} not found`);
+  const guessed = {
+    ...found.chord,
+    likelihood,
+    alternatives: alternatives.map(([text, likelihood]) => ({
+      ...chord(text),
+      likelihood,
+    })),
+  };
+  return edit(state, (tr) => {
+    setChords(
+      tr,
+      found.pos,
+      found.chords.map((c) => (c.id === id ? guessed : c)),
+    );
+  });
+}
+
+// A chord with its likelihood and alternatives, the most likely first, such
+// as "G 0.52: C 0.31, Em 0.12", or only the chord when it has none.
+export function guesses(state: EditorState, id: string) {
+  const found = findChord(state.doc, id);
+  if (!found) throw new Error(`chord ${id} not found`);
+  const { chord: guessed } = found;
+  const written = writeMarkedChord(guessed);
+  if (!guessed.alternatives) return written;
+  const others = byLikelihood(guessed.alternatives)
+    .map((a) => `${writeChord(a)} ${String(a.likelihood)}`)
+    .join(", ");
+  return `${written} ${String(guessed.likelihood)}: ${others}`;
 }

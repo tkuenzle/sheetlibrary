@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createCollection } from "../collections/collections.server";
 import { cloudflareContext, sessionContext } from "../context";
 import { testEnv } from "../db/local-env.test-helper";
+import { ChordsToCheck, countChordsToCheck } from "../editor/chords-to-check";
 import { EditorHelp, FirstTimeHelp } from "../editor/help";
 import { seedSong } from "../editor/seed-song";
 import { createSheet, recentSheets } from "../sheets/sheets.server";
@@ -38,6 +39,33 @@ const amazingGrace: Sheet = {
   title: "Amazing Grace",
   content: seedSong,
 };
+
+// Amazing Grace with alternatives on its first `count` chords, as an import
+// from a recording leaves them.
+function withAlternatives(count: number): Sheet {
+  let left = count;
+  return {
+    ...amazingGrace,
+    content: {
+      ...seedSong,
+      sections: seedSong.sections.map((section) => ({
+        ...section,
+        lines: section.lines.map((line) => ({
+          ...line,
+          chords: line.chords.map((chord) =>
+            left-- > 0
+              ? {
+                  ...chord,
+                  likelihood: 0.52,
+                  alternatives: [{ root: "C", likelihood: 0.31 }],
+                }
+              : chord,
+          ),
+        })),
+      })),
+    },
+  };
+}
 
 describe("sheet page loader", () => {
   let test: Awaited<ReturnType<typeof testEnv>>;
@@ -305,6 +333,49 @@ describe("sheet page", () => {
     } as Route.MetaArgs);
     expect(tags).toContainEqual({ title: "Amazing Grace | Sheet Library" });
     expect(tags).toContainEqual({ name: "robots", content: "noindex" });
+  });
+
+  // Scenario "Seven chords to check".
+  it("says how many chords to check, after the first-time note, with Keep all", () => {
+    const html = render(<SheetView sheet={withAlternatives(7)} />);
+    expect(html).toMatch(
+      /<div class="editor-intro"><div class="first-time-help" role="note">.*<\/div><div class="chords-to-check" role="note"><p><strong>7<!-- --> chords<\/strong> are highlighted because other chords are likely there too\. Open one to try them\.<\/p><button [^>]*>Keep all<\/button><\/div><div class="sheet-heading">/s,
+    );
+  });
+
+  it("says 1 chord when there is one to check", () => {
+    const html = render(<SheetView sheet={withAlternatives(1)} />);
+    expect(html).toContain(
+      "<strong>1 chord</strong> is highlighted because other chords are likely there too. Open it to try them.",
+    );
+  });
+
+  // Scenarios "Keeping all" and "The last one kept": no note without chords
+  // to check.
+  it("shows no note without chords to check", () => {
+    expect(render(<SheetView sheet={amazingGrace} />)).not.toContain(
+      "chords-to-check",
+    );
+  });
+
+  it("disables Keep all while the sheet is read-only", () => {
+    const keepAll = (disabled: boolean) =>
+      /<button [^>]*>Keep all/.exec(
+        renderToString(
+          <ChordsToCheck
+            count={2}
+            disabled={disabled}
+            onKeepAll={() => undefined}
+          />,
+        ),
+      )?.[0];
+    expect(keepAll(true)).toContain("disabled");
+    expect(keepAll(false)).not.toContain("disabled");
+  });
+
+  it("counts the chords with alternatives", () => {
+    expect(countChordsToCheck(withAlternatives(7).content)).toBe(7);
+    expect(countChordsToCheck(seedSong)).toBe(0);
   });
 
   it("says when the sheet isn't found", () => {

@@ -1,3 +1,4 @@
+import type { GuessedChord } from "./alternatives";
 import { readMarkedChord } from "./chord-mark";
 import type { ChordSheet, Line, Section } from "./sheet";
 
@@ -18,6 +19,23 @@ export function line(text: string, ...chords: [number, string][]): Line {
   return {
     text,
     chords: chords.map(([at, chord]) => ({ at, ...read(chord) })),
+  };
+}
+
+// A chord with its likelihood and alternatives, each given as [chord text,
+// likelihood], such as guessed("G", 0.52, ["C", 0.31], ["Em", 0.12]).
+export function guessed(
+  chord: string,
+  likelihood: number,
+  ...alternatives: [string, number][]
+): GuessedChord {
+  return {
+    ...read(chord),
+    likelihood,
+    alternatives: alternatives.map(([text, likelihood]) => ({
+      ...read(text),
+      likelihood,
+    })),
   };
 }
 

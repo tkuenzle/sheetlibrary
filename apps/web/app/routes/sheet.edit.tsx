@@ -1,7 +1,7 @@
 import "./editor.css";
 import "./sheet.edit.css";
 
-import type { Sheet } from "chordsheet";
+import { hasAlternatives, type Sheet } from "chordsheet";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   data,
@@ -16,6 +16,7 @@ import type { SheetCollection } from "../collections/collections";
 import { sheetCollections } from "../collections/collections.server";
 import { revalidateUnlessCollectionChange } from "../collections/sheet-collections";
 import { cloudflareContext, sessionContext } from "../context";
+import { ChordsToCheck, countChordsToCheck } from "../editor/chords-to-check";
 import { EditorHelp, FirstTimeHelp } from "../editor/help";
 import { SheetEditor, type SheetEditorHandle } from "../editor/sheet-editor";
 import { keyQuery, SheetTitle, useSheetKey } from "../editor/sheet-title";
@@ -163,6 +164,10 @@ export function SheetView({
   const [collecting, setCollecting] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [noteShown, setNoteShown] = useState(!helpSeen);
+  // Chords with alternatives, which the editor highlights.
+  const [toCheck, setToCheck] = useState(() =>
+    countChordsToCheck(sheet.content),
+  );
   const moves = useSheetMoves();
   const autosave = useAutosave(sheet, () => {
     const handed = editor.current?.handBack();
@@ -356,6 +361,15 @@ export function SheetView({
                 }}
               />
             )}
+            {toCheck > 0 && (
+              <ChordsToCheck
+                count={toCheck}
+                disabled={readOnly}
+                onKeepAll={() => {
+                  editor.current?.keepAll();
+                }}
+              />
+            )}
             <div className="sheet-heading">
               <SheetTitle
                 title={
@@ -406,7 +420,10 @@ export function SheetView({
             shownKey={sheetKey.drawn}
             readOnly={readOnly}
             onChange={autosave.edited}
-            onChordsChange={sheetKey.onChordsChange}
+            onChordsChange={(chords, key) => {
+              sheetKey.onChordsChange(chords, key);
+              setToCheck(chords.filter(hasAlternatives).length);
+            }}
           />
         </main>
       </div>

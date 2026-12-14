@@ -1,4 +1,12 @@
-import { type Key, type MarkedChord, sameKey } from "chordsheet";
+import {
+  type GuessedChord,
+  hasAlternatives,
+  type Key,
+  keepChord,
+  type MarkedChord,
+  pickAlternative,
+  sameKey,
+} from "chordsheet";
 import type { Node } from "prosemirror-model";
 import {
   type Command,
@@ -16,7 +24,7 @@ import {
   keyOf,
   newChordId,
   schema,
-  symbolOf,
+  withoutId,
 } from "./schema";
 import { setShownKey } from "./shown-key";
 
@@ -89,6 +97,54 @@ export function changeChord(id: string, chord: MarkedChord): Command {
   };
 }
 
+// Puts the chord's alternative at `index` in the chord's place, and the chord
+// among its alternatives, so it can be tried back. One step to undo.
+export function tryAlternative(id: string, index: number): Command {
+  return (state, dispatch) => {
+    const found = findChord(state.doc, id);
+    if (!found?.chord.alternatives?.[index]) return false;
+    const tr = state.tr;
+    setChords(
+      tr,
+      found.pos,
+      found.chords.map((c) => (c.id === id ? pickAlternative(c, index) : c)),
+    );
+    dispatch?.(tr);
+    return true;
+  };
+}
+
+// Keeps the chord as it is and drops its alternatives. One step to undo.
+export function keepChosenChord(id: string): Command {
+  return (state, dispatch) => {
+    const found = findChord(state.doc, id);
+    if (!found || !hasAlternatives(found.chord)) return false;
+    const tr = state.tr;
+    setChords(
+      tr,
+      found.pos,
+      found.chords.map((c) => (c.id === id ? keepChord(c) : c)),
+    );
+    dispatch?.(tr);
+    return true;
+  };
+}
+
+// Drops the alternatives of every chord, in one step to undo. The caret
+// stays where it was.
+export function keepAllChords(): Command {
+  return (state, dispatch) => {
+    const tr = replaceChords(state, keepChord);
+    if (tr) dispatch?.(tr);
+    return true;
+  };
+}
+
+// The chords that have alternatives, in order.
+export function chordsToCheck(doc: Node): Chord[] {
+  return chordsIn(doc).filter(hasAlternatives);
+}
+
 export function removeChord(id: string): Command {
   return (state, dispatch) => {
     const found = findChord(state.doc, id);
@@ -119,7 +175,7 @@ export function chordsIn(doc: Node): Chord[] {
 // one step to undo. Ids stay, and so does the caret.
 function replaceChords(
   state: EditorState,
-  change: (chord: Chord) => MarkedChord,
+  change: (chord: Chord) => GuessedChord,
 ): Transaction | null {
   const tr = state.tr;
   state.doc.descendants((node, pos) => {
@@ -127,7 +183,7 @@ function replaceChords(
     if (chords.length === 0) return true;
     const next = chords.map((chord) => ({
       id: chord.id,
-      ...symbolOf(change(chord)),
+      ...withoutId(change(chord)),
     }));
     if (next.some((chord, i) => !sameChord(chord, chords[i]))) {
       setChords(tr, pos, next);
@@ -139,13 +195,16 @@ function replaceChords(
   return tr;
 }
 
+// Alternatives count too: a respelling can change them and not the chord.
 function sameChord(a: Chord, b: Chord | undefined): boolean {
   return (
     !!b &&
     a.root === b.root &&
     a.suffix === b.suffix &&
     a.bass === b.bass &&
-    a.mark === b.mark
+    a.mark === b.mark &&
+    a.likelihood === b.likelihood &&
+    JSON.stringify(a.alternatives) === JSON.stringify(b.alternatives)
   );
 }
 
@@ -154,12 +213,12 @@ function sameChord(a: Chord, b: Chord | undefined): boolean {
 // Showing the key in the same step means the moved chords are never shown
 // moved again.
 export function transposeChords(
-  move: (chord: MarkedChord) => MarkedChord,
+  move: (chord: GuessedChord) => GuessedChord,
   to: Key,
 ): Command {
   return (state, dispatch) => {
     const tr =
-      replaceChords(state, (chord) => move(symbolOf(chord))) ?? state.tr;
+      replaceChords(state, (chord) => move(withoutId(chord))) ?? state.tr;
     const key = keyOf(state.doc);
     if (key && !sameKey(key, to)) tr.setDocAttribute("key", to);
     if (tr.docChanged) dispatch?.(setShownKey(tr, null));

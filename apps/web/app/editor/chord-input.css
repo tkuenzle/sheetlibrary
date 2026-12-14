@@ -70,13 +70,33 @@
     font-size: var(--font-size-chord);
   }
 
-  .chord-input-suggestions {
+  /* The chord's alternatives, if it has any, then the suggestions: one
+     listbox, so the arrow keys go through both. */
+  .chord-input-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-m);
+  }
+
+  .chord-input-group {
     display: flex;
     flex-direction: column;
     gap: 6px;
   }
 
-  .chord-input-suggestions[hidden] {
+  /* The alternatives, with Keep at the end of the row. */
+  .chord-input-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chord-input-keep {
+    flex: none;
+    margin-left: auto;
+  }
+
+  .chord-input-options[hidden] {
     display: none;
   }
 
@@ -103,7 +123,7 @@
     box-shadow: inset 0 0 0 1.5px var(--text-dimmed);
   }
 
-  .chord-input-suggestions ul {
+  .chord-input-options ul {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -112,7 +132,7 @@
     list-style: none;
   }
 
-  .chord-input-suggestions li {
+  .chord-input-options li {
     flex: none;
     display: flex;
     align-items: center;
@@ -130,15 +150,28 @@
     outline: 1px solid transparent;
   }
 
+  /* An alternative: tinted like the chord it could replace, with how likely
+     it is. */
+  .chord-input-options li[data-alternative] {
+    gap: 6px;
+    background: var(--check);
+    color: var(--on-check);
+  }
+
+  .chord-input-options li small {
+    font-weight: 500;
+    font-size: var(--font-size-small);
+  }
+
   /* Not in this sheet yet: outlined. */
-  .chord-input-suggestions li[data-new] {
+  .chord-input-options li[data-new] {
     background: var(--surface-active);
     box-shadow: inset 0 0 0 1.5px var(--text-dimmed);
     color: var(--chord);
   }
 
-  .chord-input-suggestions li:hover,
-  .chord-input-suggestions li[aria-selected="true"] {
+  .chord-input-options li:hover,
+  .chord-input-options li[aria-selected="true"] {
     background: var(--accent);
     box-shadow: none;
     color: var(--on-accent);
@@ -154,7 +187,7 @@
   }
 
   @media (pointer: coarse) {
-    .chord-input-suggestions li {
+    .chord-input-options li {
       min-width: 48px;
       height: 44px;
     }
@@ -204,13 +237,21 @@
     border-radius: var(--corner-medium) var(--corner-medium) 0 0;
   }
 
-  .chord-input[data-docked] .chord-input-suggestions ul {
+  .chord-input[data-docked] .chord-input-options ul {
     flex-wrap: nowrap;
     margin: 0 calc(-1 * var(--space-m));
     padding: 0 var(--space-m);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
+  }
+
+  /* Keep stays at the end of the row, which scrolls up to it. */
+  .chord-input[data-docked] .chord-input-row ul {
+    flex: 1;
+    min-width: 0;
+    margin-right: 0;
+    padding-right: 0;
   }
 
   .chord-input[data-docked] .note {
