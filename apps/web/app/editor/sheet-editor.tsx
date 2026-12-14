@@ -277,9 +277,18 @@ export function SheetEditor({
   }
 
   // Adds the chord, or changes the one being edited to it. Null adds
-  // nothing, and removes a chord being edited.
+  // nothing, and removes a chord being edited. The chord being edited,
+  // unchanged, stays as it is, with its alternatives.
   function commitInput(shownChord: MarkedChord | null) {
     const current = chordInputRef.current;
+    if (
+      current?.kind === "edit" &&
+      shownChord &&
+      writeMarkedChord(shownChord) === writeMarkedChord(current.chord)
+    ) {
+      closeInput();
+      return;
+    }
     const chord = shownChord && fromShown(shownChord);
     if (current?.kind === "new" && chord) run(insertChord(current.pos, chord));
     if (current?.kind === "edit") {

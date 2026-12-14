@@ -27,6 +27,10 @@ A click or tap on an alternative SHALL make it the chord on the letter, with the
 - **WHEN** the user then taps "G"
 - **THEN** G sits on the letter again, and the row shows "C 31%" and "Em 12%"
 
+#### Scenario: Done after trying
+- **WHEN** the user taps "C" on a highlighted G and then presses Done
+- **THEN** C sits on the letter, still tinted, with G and Em as its alternatives
+
 #### Scenario: Mark kept
 - **WHEN** the user opens a held G and picks "C"
 - **THEN** a held C sits on the letter

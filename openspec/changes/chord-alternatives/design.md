@@ -37,7 +37,7 @@ Every place that uses `symbolOf` to drop the id must keep `likelihood` and `alte
 
 ### Typing, Done and the suggestions
 
-Typing a chord and pressing Done replaces the chord, and drops its alternatives, through `changeChord`: the chord is then the person's own. The preview line warns first, as "Changes G to Am and drops the other chords", so no dialog is needed, and undo brings them back. Done without a change keeps the alternatives: only Keep drops them. The "Suggested" row stays hidden when a highlighted chord opens, until the person types, as for any chord.
+Typing a chord and pressing Done replaces the chord, and drops its alternatives, through `changeChord`: the chord is then the person's own. The preview line warns first, as "Changes G to Am and drops the other chords", so no dialog is needed, and undo brings them back. Done without a change keeps the alternatives: only Keep drops them. The app compares the field's text with the chord shown, in the shown key, so Done right after opening, or after a pick, only closes the input. The "Suggested" row stays hidden when a highlighted chord opens, until the person types, as for any chord.
 
 ### The tint
 

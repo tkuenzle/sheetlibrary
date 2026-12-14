@@ -574,6 +574,39 @@ test("tries the alternatives of a highlighted chord, keeps one, and undoes", asy
   await expect(note).toBeVisible();
 });
 
+// Scenario "Done after trying", and Done right after opening.
+test("keeps the alternatives on Done without a change", async ({ page }) => {
+  const id = await createSheet(page, {
+    title: "Amazing Grace",
+    content: guessedContent,
+  });
+  await page.goto(`/sheets/${id}/edit`);
+  await expect(page.locator(".chord-label")).toHaveCount(2);
+  const tinted = page.locator(".chord-label.has-alternatives");
+  const field = page.getByLabel("Chord", { exact: true });
+  const done = page.getByRole("button", { name: "Done", exact: true }).last();
+  const alternatives = page
+    .getByRole("group", { name: "Also likely here" })
+    .getByRole("option");
+  await firstLine(page).click();
+
+  await tinted.click();
+  await done.click();
+  await expect(field).toHaveCount(0);
+  await expect(tinted).toHaveText("G, other chords likely");
+
+  await tinted.click();
+  await alternatives.nth(0).click();
+  await expect(field).toHaveValue("C");
+  await page.keyboard.press("Enter");
+  await expect(field).toHaveCount(0);
+  await expect(tinted).toHaveText("C, other chords likely");
+
+  await tinted.click();
+  await expect(alternatives.nth(0)).toHaveAccessibleName("G, 52%");
+  await expect(alternatives.nth(1)).toHaveAccessibleName("Em, 12%");
+});
+
 // Scenarios "Typing Am over a highlighted G" and "Done after typing".
 test("warns that typing over a highlighted chord drops the others", async ({
   page,
