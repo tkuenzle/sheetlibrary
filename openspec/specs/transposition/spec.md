@@ -32,7 +32,7 @@ The keys to move to SHALL be one per pitch, spelled with the fewer sharps or fla
 - **THEN** they are Cm, C#m, Dm, D#m and Ebm, Em, Fm, F#m, Gm, G#m, Am, Bbm and Bm
 
 ### Requirement: Moving chords to a key
-Moving a sheet to a key SHALL move each chord's root and bass by the same interval as the key. They SHALL be spelled as the new key spells them. A chord's suffix and mark SHALL stay as they are.
+Moving a sheet to a key SHALL move each chord's root and bass by the same interval as the key. They SHALL be spelled as the new key spells them. A chord's suffix and mark SHALL stay as they are. A chord's alternatives SHALL move the same way, and their likelihoods SHALL stay as they are.
 
 #### Scenario: Flats in a flat key
 - **WHEN** a sheet in G with the chords G, Cmaj7, D and Em is moved to Bb
@@ -45,6 +45,10 @@ Moving a sheet to a key SHALL move each chord's root and bass by the same interv
 #### Scenario: Held chord
 - **WHEN** a sheet in G with a held C is moved to A
 - **THEN** it has a held D
+
+#### Scenario: Alternatives move too
+- **WHEN** a sheet in C with a G at 0.52, with the alternatives C at 0.31 and Em at 0.12, is moved to D
+- **THEN** the chord is an A at 0.52, with the alternatives D at 0.31 and F#m at 0.12
 
 ### Requirement: Stepping by a semitone
 A step up or down SHALL move the sheet one semitone, to the listed key at that pitch. Where two keys are listed, a step SHALL land on F# for major and Ebm for minor.
