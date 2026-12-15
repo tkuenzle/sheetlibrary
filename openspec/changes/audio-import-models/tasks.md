@@ -8,7 +8,7 @@
 
 - [ ] 2.1 Make the aligner a setting of every script step that reads word times (`decode.py`, `place.py`, `measure.py`, `review.py`), with the diagnostic rows kept on MMS. Verify round 3 with `mms` gives the same numbers as in `docs/audio-import-spike.md`
 - [ ] 2.2 Write Demucs's vocal track for every song and align it with MMS. Verify each word of each song has a start time
-- [ ] 2.3 Give ChordMini a third track without BS-RoFormer, as settled in the proposal's Open Questions, and run the round 3 pipeline with MMS on the Demucs vocals. Verify "close" is within about 2 points of 83%, or stop and tell the owner the vocals are the problem
+- [ ] 2.3 Give ChordMini a third track without BS-RoFormer: Demucs's bass, drums and other added together, or none, whichever scores higher. Run the round 3 pipeline with MMS on the Demucs vocals. Verify "close" is within about 2 points of 83%, or stop and tell the owner the vocals are the problem
 - [ ] 2.4 Update `spikes/audio-import/README.md` for the new steps. Verify each command in it runs as written on one song
 
 ## 3. Aligners
@@ -20,5 +20,5 @@
 
 ## 4. Write-up
 
-- [ ] 4.1 Write up the models chosen, their licences, time and cost per song, and the numbers of every candidate, without quoting lyrics. Verify it names no song except by sheet id
+- [ ] 4.1 Write up in `docs/audio-import-models.md` the models chosen, their licences, time and cost per song, and the numbers of every candidate, without quoting lyrics. Verify it names no song except by sheet id
 - [ ] 4.2 Send the owner the results as files. Verify no audio, lyrics or results are in the repository
