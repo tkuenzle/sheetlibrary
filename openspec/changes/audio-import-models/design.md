@@ -6,9 +6,11 @@ The spike's scripts are in `spikes/audio-import/`, and its results in `docs/audi
 
 ## Decisions
 
-**Aligners only on the Demucs vocals.** The product should use Demucs if it can, so a winner found on BS-RoFormer's vocals would be found on audio the product won't use. Pairing each aligner with both vocal tracks was the alternative; it doubles the listening. BS-RoFormer comes back only if no aligner passes on the Demucs vocals, and only after its licence is confirmed.
+**Separation is settled before the aligners.** No open separator found has weights clearly licensed for commercial use: Demucs's are unclear, Spleeter's README licenses only the code, Open-Unmix's best model is non-commercial, and the others are trained on MusDB or unknown data. So Demucs alone and no separation are both measured with MMS, and the owner picks one with both numbers in hand. The aligners then run only on that input, so the listening isn't doubled. A hosted separator is the fallback if neither will do; training our own isn't realistic without clean multitrack data.
 
-**MMS checks the vocals once.** If a candidate fails on the Demucs vocals, it isn't clear whether the aligner or the vocals are to blame. So MMS, placed as in round 3, runs once on the Demucs vocals first. If it doesn't pass, the vocals are the problem and the spike stops to say so. This is internal evaluation; the owner allowed it.
+**MMS measures the separation.** If a candidate fails, it isn't clear whether the aligner or its input is to blame. So MMS, placed as in round 3, runs once on each way of separating first. That gives each its cost in points against round 3's 83%. This is internal evaluation; the owner allowed it.
+
+**No separation, with stand-ins.** The aligner gets the full mix. ChordMini hears the mix and its harmonic part from librosa's harmonic/percussive split, which drops most of the drums, in place of the instrumental and the track without vocals and drums. The bass note comes from the mix's own low notes, the same range as the bass track's. All of it is tuned as in round 3.
 
 **The measure stays as it is.** `measure.py` compares letter positions: a sheet chord counts as right if the answer plays it within 8 letters (16 for "loose"). The sheet's chords get no times on that path, so every candidate is measured the same way, and the aligner only changes the answer, which is what's measured. Only the diagnostic rows ("model", "top3") time the sheet's chords, with MMS's times from the spike. An exact-syllable count (`TOL=0`) is reported as well, but doesn't decide.
 
@@ -22,4 +24,5 @@ The spike's scripts are in `spikes/audio-import/`, and its results in `docs/audi
 
 - [espeak-ng reads Swiss German spelling as Standard German, such as "chunnsch" or "gsi"] → The spike found Swiss German spelling close to how it sounds in German. The measure and listening will show it.
 - [Demucs's vocals keep more of the band than BS-RoFormer's] → The MMS check shows this before any candidate runs.
+- [Aligners trained on speech lose the words under a full band] → The MMS check on the mix shows how much, before the owner picks.
 - [espeak-ng is GPL-3] → It runs on the server and is never shipped, so the GPL asks nothing of us. The write-up says so.
