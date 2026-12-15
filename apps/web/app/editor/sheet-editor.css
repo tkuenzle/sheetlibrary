@@ -132,6 +132,31 @@
   }
 
   /*
+    A chord with alternatives, to check, has a warm tint behind it. Like the
+    pill below, which wins over it, the tint is drawn behind the label.
+  */
+  .sheet-editor .chord-label.has-alternatives {
+    isolation: isolate;
+    color: var(--on-check);
+  }
+
+  .sheet-editor .chord-label.has-alternatives::before {
+    content: "";
+    position: absolute;
+    inset: -2px -5px;
+    z-index: -1;
+    border-radius: 6px;
+    background: var(--check);
+  }
+
+  /* Backgrounds are gone in forced colors mode. */
+  @media (forced-colors: active) {
+    .sheet-editor .chord-label.has-alternatives {
+      text-decoration: underline dotted;
+    }
+  }
+
+  /*
     The selected and the dragged label are pills. The pill is drawn behind the
     label, so the label keeps the size the lyrics make room for.
   */

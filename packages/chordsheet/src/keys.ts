@@ -1,6 +1,7 @@
 // Keys: the key a sheet is in, the keys it can move to, and moving chords
 // from one key to another, spelled as the new key spells them.
 
+import type { GuessedChord } from "./alternatives";
 import type { ChordSymbol } from "./chord-symbol";
 import type { ChordSheet } from "./sheet";
 
@@ -195,14 +196,22 @@ export function transposeChord<T extends ChordSymbol>(
     return `${LETTERS.charAt(newLetter)}${sign}`;
   }
 
-  const { bass, ...rest } = chord;
-  const root = move(chord.root);
-  const moved = bass === undefined ? undefined : move(bass);
-  return {
-    ...rest,
-    root,
-    ...(moved !== undefined && moved !== root ? { bass: moved } : {}),
-  } as T;
+  function moveParts<C extends ChordSymbol>(chord: C): C {
+    const { bass, ...rest } = chord;
+    const root = move(chord.root);
+    const moved = bass === undefined ? undefined : move(bass);
+    return {
+      ...rest,
+      root,
+      ...(moved !== undefined && moved !== root ? { bass: moved } : {}),
+    } as C;
+  }
+
+  // A chord's alternatives move with it, and keep their likelihoods.
+  const moved: T & GuessedChord = moveParts(chord);
+  if (moved.alternatives)
+    moved.alternatives = moved.alternatives.map(moveParts);
+  return moved;
 }
 
 // Moves every chord of a sheet from one key to another. A set key moves

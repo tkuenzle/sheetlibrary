@@ -1,0 +1,26 @@
+@layer components {
+  /* The note about chords to check: the text, then "Keep all", which wraps
+     below it where it doesn't fit. As the first-time note (help.css). */
+  .chords-to-check {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-m);
+    padding: var(--space-s) var(--space-s) var(--space-s) var(--space-xl);
+    border-radius: var(--corner-medium);
+    background: var(--surface);
+    color: var(--text);
+    font: 400 var(--font-size-body) / 1.5 var(--font);
+    /* Shows as an outline in forced colors mode, where backgrounds are gone. */
+    outline: 1px solid transparent;
+  }
+
+  .chords-to-check > p {
+    flex: 1 1 320px;
+    margin: 0;
+  }
+
+  .chords-to-check > .button {
+    margin-left: auto;
+  }
+}

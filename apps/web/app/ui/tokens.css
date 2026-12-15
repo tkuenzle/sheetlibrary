@@ -32,6 +32,9 @@
     --on-info: light-dark(#24392d, #cfe6d7);
     --quiet: light-dark(#dce4dd, #2e3530);
     --on-quiet: light-dark(#3a443d, #c9d3cb);
+    /* A chord to check: warm, apart from the accent in hue and lightness. */
+    --check: light-dark(#f6e3ae, #4a3a12);
+    --on-check: light-dark(#5a4200, #f6dc95);
     --border: light-dark(#dce4dd, #343b36);
     --tooltip: light-dark(#2c322e, #dee4de);
     --on-tooltip: light-dark(#edf2ec, #2c322e);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkSheet } from "./check";
-import { labeled, line, section, sheet } from "./test-helpers";
+import { guessed, labeled, line, section, sheet } from "./test-helpers";
 
 function messages(content: unknown): string[] {
   return checkSheet(content).map((problem) => problem.message);
@@ -230,5 +230,116 @@ describe("Checking a sheet", () => {
       "Line has no text or no list of chords",
       "Section has no list of lines",
     ]);
+  });
+});
+
+describe("Chord alternatives", () => {
+  // A line "a" with one chord at 0.
+  const withChord = (chord: object) =>
+    sheet(section({ text: "a", chords: [{ at: 0, ...chord } as never] }));
+
+  // Scenario "Alternatives stored".
+  it("stores a chord's likelihood and alternatives", () => {
+    const chord = guessed("G", 0.52, ["C", 0.31], ["Em", 0.12]);
+    expect(chord).toEqual({
+      root: "G",
+      likelihood: 0.52,
+      alternatives: [
+        { root: "C", likelihood: 0.31 },
+        { root: "E", suffix: "m", likelihood: 0.12 },
+      ],
+    });
+    expect(checkSheet(withChord(chord))).toEqual([]);
+  });
+
+  // Scenario "Valid alternatives".
+  it("allows a held chord with alternatives", () => {
+    const chord = guessed("(G)", 0.52, ["C", 0.31], ["Em", 0.12]);
+    expect(checkSheet(withChord(chord))).toEqual([]);
+  });
+
+  // Scenario "Problems with alternatives".
+  it("reports an alternative like the chord, one not in canonical form, and a likelihood without alternatives", () => {
+    const content = sheet(
+      section({
+        text: "a b",
+        chords: [
+          {
+            at: 0,
+            ...guessed("G", 0.5, ["G", 0.3]),
+            alternatives: [
+              { root: "G", likelihood: 0.3 },
+              { root: "C", suffix: "min", likelihood: 0.1 },
+            ],
+          },
+          { at: 2, root: "D", likelihood: 0.9 },
+        ],
+      }),
+    );
+    expect(checkSheet(content)).toEqual([
+      {
+        message: "Chord alternative is the same as another chord there",
+        section: 0,
+        line: 0,
+        chord: 0,
+      },
+      {
+        message: "Chord alternative suffix is not in canonical form",
+        section: 0,
+        line: 0,
+        chord: 0,
+      },
+      {
+        message: "Chord has a likelihood but no alternatives",
+        section: 0,
+        line: 0,
+        chord: 1,
+      },
+    ]);
+  });
+
+  it("reports alternatives listed twice, with a mark, or empty", () => {
+    expect(
+      messages(withChord(guessed("G", 0.5, ["C", 0.3], ["C", 0.1]))),
+    ).toEqual(["Chord alternative is the same as another chord there"]);
+    expect(
+      messages(
+        withChord({
+          root: "G",
+          likelihood: 0.5,
+          alternatives: [{ root: "C", mark: "held", likelihood: 0.3 }],
+        }),
+      ),
+    ).toEqual(["Chord alternative has a mark"]);
+    expect(
+      messages(withChord({ root: "G", likelihood: 0.5, alternatives: [] })),
+    ).toEqual(["Chord alternatives are empty"]);
+    expect(
+      messages(withChord({ root: "G", likelihood: 0.5, alternatives: "C" })),
+    ).toEqual(["Chord alternatives are not a list"]);
+  });
+
+  it("reports a missing likelihood or one outside 0 to 1", () => {
+    expect(
+      messages(
+        withChord({
+          root: "G",
+          alternatives: [{ root: "C", likelihood: 0.3 }],
+        }),
+      ),
+    ).toEqual(["Chord has alternatives but no likelihood"]);
+    expect(messages(withChord(guessed("G", 1.5, ["C", -0.1])))).toEqual([
+      "Chord likelihood is not a number from 0 to 1",
+      "Chord alternative likelihood is not a number from 0 to 1",
+    ]);
+    expect(
+      messages(
+        withChord({
+          root: "G",
+          likelihood: 0.5,
+          alternatives: [{ root: "C" }],
+        }),
+      ),
+    ).toEqual(["Chord alternative likelihood is not a number from 0 to 1"]);
   });
 });

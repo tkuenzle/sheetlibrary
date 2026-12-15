@@ -483,6 +483,161 @@ test("undo in the editor leaves a rename alone", async ({ page }) => {
   await expect(heading(page)).toHaveText(title);
 });
 
+// A G that an import was unsure of, with C and Em as alternatives, and a D
+// it was sure of.
+const guessedContent = {
+  format: "chordsheet",
+  version: 1,
+  sections: [
+    {
+      lines: [
+        {
+          text: "Amazing grace, how sweet the sound",
+          chords: [
+            {
+              at: 0,
+              root: "G",
+              likelihood: 0.52,
+              alternatives: [
+                { root: "E", suffix: "m", likelihood: 0.12 },
+                { root: "C", likelihood: 0.31 },
+              ],
+            },
+            { at: 19, root: "D" },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+// Scenarios "Trying C", "Back to the first guess", "Keeping C", "Undo a
+// keep" and "Keeping all".
+test("tries the alternatives of a highlighted chord, keeps one, and undoes", async ({
+  page,
+}) => {
+  const id = await createSheet(page, {
+    title: "Amazing Grace",
+    content: guessedContent,
+  });
+  await page.goto(`/sheets/${id}/edit`);
+  const labels = page.locator(".chord-label");
+  await expect(labels).toHaveCount(2);
+  const tinted = page.locator(".chord-label.has-alternatives");
+  const note = page.getByRole("note").filter({ hasText: "highlighted" });
+  await expect(tinted).toHaveText("G, other chords likely");
+  await expect(note).toContainText("1 chord is highlighted");
+
+  // The first click makes the section active, the second opens the chord.
+  await firstLine(page).click();
+  await tinted.click();
+  const field = page.getByLabel("Chord", { exact: true });
+  const alternatives = page
+    .getByRole("group", { name: "Likely here" })
+    .getByRole("option");
+  await expect(field).toHaveValue("G");
+  const names = () =>
+    alternatives.evaluateAll((options) =>
+      options.map((option) => option.getAttribute("aria-label")),
+    );
+  expect(await names()).toEqual(["G, 52%, chosen", "C, 31%", "Em, 12%"]);
+
+  // The row stays in place: C takes the mark.
+  await alternatives.nth(1).click();
+  await expect(field).toHaveValue("C");
+  await expect(tinted).toHaveText("C, other chords likely");
+  await expect(alternatives.nth(1)).toHaveAccessibleName("C, 31%, chosen");
+  expect(await names()).toEqual(["G, 52%", "C, 31%, chosen", "Em, 12%"]);
+
+  await alternatives.nth(0).click();
+  await expect(field).toHaveValue("G");
+  await expect(alternatives.nth(0)).toHaveAccessibleName("G, 52%, chosen");
+  await alternatives.nth(1).click();
+
+  await page.getByRole("button", { name: "Keep C" }).click();
+  await expect(field).toHaveCount(0);
+  await expect(tinted).toHaveCount(0);
+  await expect(labels.first()).toHaveText("C");
+  await expect(note).toHaveCount(0);
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(tinted).toHaveText("C, other chords likely");
+  await expect(note).toBeVisible();
+
+  // Saved with the alternatives, in the song key.
+  await expect(status(page)).toHaveText("Saved");
+  await page.reload();
+  await expect(tinted).toHaveText("C, other chords likely");
+
+  await note.getByRole("button", { name: "Keep all" }).click();
+  await expect(tinted).toHaveCount(0);
+  await expect(note).toHaveCount(0);
+  await firstLine(page).click();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(tinted).toHaveCount(1);
+  await expect(note).toBeVisible();
+});
+
+// Scenario "Done after trying", and Done right after opening.
+test("keeps the alternatives on Done without a change", async ({ page }) => {
+  const id = await createSheet(page, {
+    title: "Amazing Grace",
+    content: guessedContent,
+  });
+  await page.goto(`/sheets/${id}/edit`);
+  await expect(page.locator(".chord-label")).toHaveCount(2);
+  const tinted = page.locator(".chord-label.has-alternatives");
+  const field = page.getByLabel("Chord", { exact: true });
+  const done = page.getByRole("button", { name: "Done", exact: true }).last();
+  const alternatives = page
+    .getByRole("group", { name: "Likely here" })
+    .getByRole("option");
+  await firstLine(page).click();
+
+  await tinted.click();
+  await done.click();
+  await expect(field).toHaveCount(0);
+  await expect(tinted).toHaveText("G, other chords likely");
+
+  await tinted.click();
+  await alternatives.nth(1).click();
+  await expect(field).toHaveValue("C");
+  await page.keyboard.press("Enter");
+  await expect(field).toHaveCount(0);
+  await expect(tinted).toHaveText("C, other chords likely");
+
+  await tinted.click();
+  await expect(alternatives.nth(1)).toHaveAccessibleName("C, 31%, chosen");
+});
+
+// Scenarios "Typing Am over a highlighted G" and "Done after typing".
+test("warns that typing over a highlighted chord drops the others", async ({
+  page,
+}) => {
+  const id = await createSheet(page, {
+    title: "Amazing Grace",
+    content: guessedContent,
+  });
+  await page.goto(`/sheets/${id}/edit`);
+  const labels = page.locator(".chord-label");
+  await expect(labels).toHaveCount(2);
+  const tinted = page.locator(".chord-label.has-alternatives");
+  await firstLine(page).click();
+  await tinted.click();
+  const field = page.getByLabel("Chord", { exact: true });
+  await field.fill("Am");
+  await expect(page.locator(".chord-input-preview")).toHaveText(
+    "Changes G to Am and drops the other chords",
+  );
+  await page.keyboard.press("Enter");
+  await expect(field).toHaveCount(0);
+  await expect(tinted).toHaveCount(0);
+  await expect(labels.first()).toHaveText("Am");
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(tinted).toHaveText("G, other chords likely");
+});
+
 // Scenario "Someone else's sheet": an id the person doesn't own answers as
 // one that doesn't exist.
 test("says when the sheet isn't found", async ({ page }) => {

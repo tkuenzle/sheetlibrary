@@ -18,7 +18,7 @@ import {
   labelOf,
   newChordId,
   schema,
-  symbolOf,
+  withoutId,
 } from "./schema";
 
 // Converts between a stored sheet (`chordsheet`) and the editor. The editor
@@ -103,7 +103,7 @@ export function editorLine(node: Node): Line {
   const chords: Line["chords"] = [];
   node.forEach((child) => {
     for (const chord of chordsOn(child)) {
-      chords.push({ at: text.length, ...symbolOf(chord) });
+      chords.push({ at: text.length, ...withoutId(chord) });
     }
     text += child.text ?? "";
   });

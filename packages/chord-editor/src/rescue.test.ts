@@ -9,6 +9,8 @@ import {
   chord,
   edit,
   exec,
+  guess,
+  guesses,
   idOf,
   notation,
   song,
@@ -48,6 +50,17 @@ describe("chords are rescued", () => {
       tr.delete(at(state, "azing"), at(state, "azing", 1)),
     );
     expect(notation(next)).toBe("Am[D]zing");
+  });
+
+  it("keeps its alternatives when its letter is deleted", () => {
+    const state = song("Am[D]azing");
+    const id = idOf(state, "D");
+    const guessed = guess(state, id, 0.6, ["Bm", 0.3]);
+    const next = edit(guessed, (tr) =>
+      tr.delete(at(guessed, "azing"), at(guessed, "azing", 1)),
+    );
+    expect(notation(next)).toBe("Am[D]zing");
+    expect(guesses(next, id)).toBe("D 0.6: Bm 0.3");
   });
 
   it("is removed when deleted on purpose", () => {

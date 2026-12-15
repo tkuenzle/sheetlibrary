@@ -4,11 +4,16 @@ import { describe, expect, it } from "vitest";
 import { transposeChord } from "chordsheet";
 
 import {
+  changeChord,
   chordsIn,
+  chordsToCheck,
   insertChord,
+  keepAllChords,
+  keepChosenChord,
   moveChord,
   setKey,
   transposeChords,
+  tryAlternative,
 } from "./chords";
 import { keyOf } from "./schema";
 import { getShownKey, showKey } from "./shown-key";
@@ -16,6 +21,8 @@ import {
   at,
   chord,
   exec,
+  guess,
+  guesses,
   idOf,
   notation,
   song,
@@ -92,6 +99,15 @@ describe("moving a chord", () => {
     expect(command(state, () => expect.fail("dispatched"))).toBe(true);
   });
 
+  it("keeps its alternatives", () => {
+    const state = song("[G]Amazing [C]grace");
+    const id = idOf(state, "G");
+    const guessed = guess(state, id, 0.52, ["C", 0.31], ["Em", 0.12]);
+    const next = exec(guessed, moveChord(id, at(guessed, "grace")));
+    expect(notation(next)).toBe("Amazing [C][G]grace");
+    expect(guesses(next, id)).toBe("G 0.52: C 0.31, Em 0.12");
+  });
+
   it("is undone and redone in one step", () => {
     const state = song("[G]Amazing grace");
     const moved = exec(state, moveChord(idOf(state, "G"), at(state, "grace")));
@@ -120,6 +136,13 @@ describe("transposing", () => {
   it("keeps marks", () => {
     const state = song("[G]Amazing [(G)]grace");
     expect(notation(exec(state, toA))).toBe("[A]Amazing [(A)]grace");
+  });
+
+  it("moves alternatives with their chord", () => {
+    const state = song("[G]Amazing [C]grace");
+    const id = idOf(state, "C");
+    const next = exec(guess(state, id, 0.5, ["G", 0.3], ["Em", 0.2]), toA);
+    expect(guesses(next, id)).toBe("D 0.5: A 0.3, F#m 0.2");
   });
 
   it("is undone in one step", () => {
@@ -179,5 +202,71 @@ describe("setting the key", () => {
   it("changes nothing when the key is already set", () => {
     const state = exec(song("[G]Amazing grace"), setKey(G));
     expect(exec(state, setKey({ ...G })).doc).toBe(state.doc);
+  });
+});
+
+describe("chord alternatives", () => {
+  // A G with the alternatives C and Em on "Amazing", and a plain D.
+  function guessedSong() {
+    const state = song("[(G)]Amazing [D]grace");
+    const id = idOf(state, "(G)");
+    return { id, state: guess(state, id, 0.52, ["C", 0.31], ["Em", 0.12]) };
+  }
+
+  it("tries an alternative, and the chord it replaced goes in the list", () => {
+    const { id, state } = guessedSong();
+    const next = exec(state, tryAlternative(id, 0));
+    expect(notation(next)).toBe("[(C)]Amazing [D]grace");
+    expect(guesses(next, id)).toBe("(C) 0.31: G 0.52, Em 0.12");
+  });
+
+  it("tries the first chord again", () => {
+    const { id, state } = guessedSong();
+    const tried = exec(state, tryAlternative(id, 0));
+    const back = exec(tried, tryAlternative(id, 0));
+    expect(guesses(back, id)).toBe("(G) 0.52: C 0.31, Em 0.12");
+  });
+
+  it("undoes each try in one step", () => {
+    const { id, state } = guessedSong();
+    const tried = exec(
+      exec(state, tryAlternative(id, 0)),
+      tryAlternative(id, 1),
+    );
+    expect(notation(tried)).toBe("[(Em)]Amazing [D]grace");
+    expect(notation(exec(tried, undo))).toBe("[(C)]Amazing [D]grace");
+  });
+
+  it("keeps a chord, dropping its alternatives in one step to undo", () => {
+    const { id, state } = guessedSong();
+    const kept = exec(exec(state, tryAlternative(id, 0)), keepChosenChord(id));
+    expect(guesses(kept, id)).toBe("(C)");
+    expect(chordsToCheck(kept.doc)).toEqual([]);
+    expect(guesses(exec(kept, undo), id)).toBe("(C) 0.31: G 0.52, Em 0.12");
+  });
+
+  it("keeps all chords in one step to undo, with the caret where it was", () => {
+    const { id, state } = guessedSong();
+    const other = idOf(state, "D");
+    const both = withCaret(guess(state, other, 0.6, ["Bm", 0.3]), 4);
+    expect(chordsToCheck(both.doc).map((c) => c.id)).toEqual([id, other]);
+    const kept = exec(both, keepAllChords());
+    expect(chordsToCheck(kept.doc)).toEqual([]);
+    expect(notation(kept)).toBe("[(G)]Amazing [D]grace");
+    expect(kept.selection.head).toBe(4);
+    expect(chordsToCheck(exec(kept, undo).doc)).toHaveLength(2);
+  });
+
+  it("drops the alternatives when the chord is changed by typing", () => {
+    const { id, state } = guessedSong();
+    const next = exec(state, changeChord(id, chord("A")));
+    expect(guesses(next, id)).toBe("A");
+  });
+
+  it("isn't handled for a chord without alternatives", () => {
+    const state = song("[D]grace");
+    const id = idOf(state, "D");
+    expect(tryAlternative(id, 0)(state)).toBe(false);
+    expect(keepChosenChord(id)(state)).toBe(false);
   });
 });

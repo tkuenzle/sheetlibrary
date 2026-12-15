@@ -127,28 +127,87 @@ function checkLine(line: unknown): LineProblem[] {
   return problems;
 }
 
-// A chord's parts must be in the canonical form that `readChord` gives, and
-// its mark, if it has one, must be a known mark.
+// A chord's parts must be in the canonical form that `readChord` gives, its
+// mark, if it has one, must be a known mark, and its alternatives must follow
+// their own rules.
 function checkChord(chord: Record<string, unknown>): string[] {
-  const { root, suffix, bass, mark } = chord;
-  const problems: string[] = [];
-  if (typeof root !== "string" || !isNote(root)) {
-    problems.push("Chord root is not a note");
-  }
-  if (suffix !== undefined && !isCanonicalSuffix(suffix)) {
-    problems.push("Chord suffix is not in canonical form");
-  }
-  if (bass !== undefined) {
-    if (typeof bass !== "string" || !isNote(bass)) {
-      problems.push("Chord bass is not a note");
-    } else if (bass === root) {
-      problems.push("Chord bass is the same as its root");
-    }
-  }
+  const { mark } = chord;
+  const problems = checkParts(chord, "Chord");
   if (mark !== undefined && !CHORD_MARKS.includes(mark as never)) {
     problems.push("Chord mark is not held or optional");
   }
+  problems.push(...checkAlternatives(chord));
   return problems;
+}
+
+// The root, suffix and bass of a chord or an alternative.
+function checkParts(chord: Record<string, unknown>, what: string): string[] {
+  const { root, suffix, bass } = chord;
+  const problems: string[] = [];
+  if (typeof root !== "string" || !isNote(root)) {
+    problems.push(`${what} root is not a note`);
+  }
+  if (suffix !== undefined && !isCanonicalSuffix(suffix)) {
+    problems.push(`${what} suffix is not in canonical form`);
+  }
+  if (bass !== undefined) {
+    if (typeof bass !== "string" || !isNote(bass)) {
+      problems.push(`${what} bass is not a note`);
+    } else if (bass === root) {
+      problems.push(`${what} bass is the same as its root`);
+    }
+  }
+  return problems;
+}
+
+// A chord has a likelihood exactly when it has alternatives. Each
+// alternative is a chord without a mark, with its own likelihood, and differs
+// from the chord and from the other alternatives.
+function checkAlternatives(chord: Record<string, unknown>): string[] {
+  const { likelihood, alternatives } = chord;
+  if (alternatives === undefined) {
+    return likelihood === undefined
+      ? []
+      : ["Chord has a likelihood but no alternatives"];
+  }
+  if (!Array.isArray(alternatives))
+    return ["Chord alternatives are not a list"];
+  const problems: string[] = [];
+  if (alternatives.length === 0) problems.push("Chord alternatives are empty");
+  if (likelihood === undefined) {
+    problems.push("Chord has alternatives but no likelihood");
+  } else if (!isLikelihood(likelihood)) {
+    problems.push("Chord likelihood is not a number from 0 to 1");
+  }
+  const seen = new Set([partsKey(chord)]);
+  for (const alternative of alternatives as unknown[]) {
+    if (!isRecord(alternative)) {
+      problems.push("Chord alternative is not a chord");
+      continue;
+    }
+    problems.push(...checkParts(alternative, "Chord alternative"));
+    if (alternative.mark !== undefined) {
+      problems.push("Chord alternative has a mark");
+    }
+    if (!isLikelihood(alternative.likelihood)) {
+      problems.push("Chord alternative likelihood is not a number from 0 to 1");
+    }
+    const key = partsKey(alternative);
+    if (seen.has(key)) {
+      problems.push("Chord alternative is the same as another chord there");
+    }
+    seen.add(key);
+  }
+  return problems;
+}
+
+function isLikelihood(value: unknown): boolean {
+  return typeof value === "number" && value >= 0 && value <= 1;
+}
+
+// Tells chords apart by their root, suffix and bass.
+function partsKey({ root, suffix, bass }: Record<string, unknown>): string {
+  return JSON.stringify([root, suffix ?? "", bass ?? ""]);
 }
 
 // Reading the suffix after any root gives it back unchanged. An empty suffix

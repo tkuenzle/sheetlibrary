@@ -15,6 +15,8 @@ import {
   type HandBack,
   handBackSheet,
   insertChord,
+  keepAllChords,
+  keepChosenChord,
   keyOf,
   type LabelBox,
   labelOf,
@@ -28,11 +30,13 @@ import {
   showKey,
   type ShownKey,
   transposeChords,
+  tryAlternative,
   undo,
 } from "chord-editor";
 import {
   type ChordSheet,
   type ChordSymbol,
+  type GuessedChord,
   type Key,
   type MarkedChord,
   sameKey,
@@ -60,10 +64,13 @@ import { SectionToolbar } from "./section-toolbar";
 export interface SheetEditorHandle {
   handBack(): HandBack;
   // Moves every chord with `move` to the key `to`, in one step to undo, and
-  // shows the sheet in its own key. A set key moves to `to` too.
-  transpose(move: (chord: MarkedChord) => MarkedChord, to: Key): void;
+  // shows the sheet in its own key. A set key moves to `to` too. `move`
+  // moves a chord's alternatives too.
+  transpose(move: (chord: GuessedChord) => GuessedChord, to: Key): void;
   // Sets the sheet's key, without moving a chord, in one step to undo.
   setKey(key: Key): void;
+  // Drops every chord's alternatives, in one step to undo.
+  keepAll(): void;
   undo(): void;
   redo(): void;
 }
@@ -75,7 +82,7 @@ const compact = `(pointer: coarse), ${phone}`;
 
 type ChordTarget =
   | { kind: "new"; pos: number }
-  | { kind: "edit"; id: string; chord: MarkedChord };
+  | { kind: "edit"; id: string; chord: GuessedChord };
 
 // The chord input while it is open: what it adds or edits, where it goes,
 // and what it suggests from.
@@ -210,6 +217,9 @@ export function SheetEditor({
     setKey: (key) => {
       run(setKey(key));
     },
+    keepAll: () => {
+      run(keepAllChords());
+    },
     undo: () => {
       run(undo);
     },
@@ -267,9 +277,18 @@ export function SheetEditor({
   }
 
   // Adds the chord, or changes the one being edited to it. Null adds
-  // nothing, and removes a chord being edited.
+  // nothing, and removes a chord being edited. The chord being edited,
+  // unchanged, stays as it is, with its alternatives.
   function commitInput(shownChord: MarkedChord | null) {
     const current = chordInputRef.current;
+    if (
+      current?.kind === "edit" &&
+      shownChord &&
+      writeMarkedChord(shownChord) === writeMarkedChord(current.chord)
+    ) {
+      closeInput();
+      return;
+    }
     const chord = shownChord && fromShown(shownChord);
     if (current?.kind === "new" && chord) run(insertChord(current.pos, chord));
     if (current?.kind === "edit") {
@@ -309,6 +328,29 @@ export function SheetEditor({
   function keepLabel() {
     const input = labelInputRef.current;
     if (labelFieldRef.current && input) closeLabelField(input.value);
+  }
+
+  // An alternative of the chord being edited takes its place. The input
+  // stays open on it, so the others can be tried too.
+  function tryInput(index: number) {
+    const view = viewRef.current;
+    const current = chordInputRef.current;
+    if (!view || current?.kind !== "edit") return;
+    run(tryAlternative(current.id, index));
+    const found = findChord(view.state.doc, current.id);
+    if (!found) return;
+    showInput({
+      ...current,
+      chord: toShown(found.chord),
+      sheetChords: chordsIn(view.state.doc).map(toShown),
+    });
+  }
+
+  // The chord being edited loses its alternatives, and the input closes.
+  function keepInput() {
+    const current = chordInputRef.current;
+    if (current?.kind === "edit") run(keepChosenChord(current.id));
+    closeInput();
   }
 
   function deleteChord() {
@@ -411,6 +453,9 @@ export function SheetEditor({
         onChordShortcut,
         onChordClick: editChord,
         onLabelClick,
+        // A screen reader reads a highlighted chord as "G, other chords
+        // likely".
+        alternativesNote: ", other chords likely",
         // A click below the lyrics adds a chord to the letter above it, and
         // so does "Add chord" in the toolbar, at the caret.
         onAddChord: (pos, anchor) => {
@@ -530,6 +575,8 @@ export function SheetEditor({
           sheetKey={shownKey ?? sheetKey}
           letterBox={letterBox}
           onCommit={commitInput}
+          onTry={tryInput}
+          onKeep={keepInput}
           onRemove={deleteChord}
           onCancel={closeInput}
         />

@@ -1,28 +1,33 @@
-import { isBlank, type Key, type MarkedChord } from "chordsheet";
+import { type GuessedChord, isBlank, type Key } from "chordsheet";
 import { type Mark, type Node, Schema } from "prosemirror-model";
 
 // The editor's own model of a sheet: sections of lines. The adapter converts
 // it to and from the stored model in `chordsheet`.
 
-// A chord in its canonical form, as stored, with an id instead of a position.
-export interface Chord extends MarkedChord {
+// A chord in its canonical form, as stored, with its mark and alternatives,
+// and an id instead of a position.
+export interface Chord extends GuessedChord {
   // Tells a chord that was deleted apart from one that was only moved. Only
   // the editor uses ids; they are not stored.
   id: string;
 }
 
-// The chord's parts and mark without its id.
-export function symbolOf({
+// The chord as stored, without its id.
+export function withoutId({
   root,
   suffix,
   bass,
   mark,
-}: MarkedChord): MarkedChord {
+  likelihood,
+  alternatives,
+}: GuessedChord): GuessedChord {
   return {
     root,
     ...(suffix === undefined ? {} : { suffix }),
     ...(bass === undefined ? {} : { bass }),
     ...(mark === undefined ? {} : { mark }),
+    ...(likelihood === undefined ? {} : { likelihood }),
+    ...(alternatives === undefined ? {} : { alternatives }),
   };
 }
 

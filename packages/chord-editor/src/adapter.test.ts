@@ -103,6 +103,27 @@ describe("editing a sheet", () => {
     expect(handBack(load(stored))).toEqual({ ok: true, sheet: stored });
   });
 
+  it("hands back chord alternatives as they were", () => {
+    const stored = sheet(
+      section({
+        text: "Amazing grace",
+        chords: [
+          {
+            at: 0,
+            ...chord("(G)"),
+            likelihood: 0.52,
+            alternatives: [
+              { root: "C", likelihood: 0.31 },
+              { root: "E", suffix: "m", likelihood: 0.12 },
+            ],
+          },
+          { at: 8, ...chord("D") },
+        ],
+      }),
+    );
+    expect(handBack(load(stored))).toEqual({ ok: true, sheet: stored });
+  });
+
   it("hands back a set key as it was", () => {
     const stored = {
       ...sheet(section(line("Amazing grace", [0, "G"]))),

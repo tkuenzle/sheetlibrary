@@ -1,4 +1,4 @@
-import type { MarkedChord } from "./chord-mark";
+import type { GuessedChord } from "./alternatives";
 import type { Key } from "./keys";
 
 // The stored content of a chord sheet, version 1. Metadata such as the title
@@ -36,8 +36,9 @@ export interface Line {
 }
 
 // A chord in its canonical form, such as { root: "Bb", suffix: "m7" }, with
-// its mark if it has one. The text the user typed is not kept.
-export interface Chord extends MarkedChord {
+// its mark and its alternatives if it has them. The text the user typed is
+// not kept.
+export interface Chord extends GuessedChord {
   // An index into the line's text in UTF-16 code units, like a JS string
   // index. 0 is before the first letter, `text.length` after the last.
   at: number;
