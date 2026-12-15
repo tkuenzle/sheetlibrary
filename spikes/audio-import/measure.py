@@ -1,5 +1,5 @@
 """Where do the remaining chord mistakes come from? For each chord on a sung line of the sheet
-(moved to the recording's key): its time from the alignment, the chord sounding there in each answer
+(moved to the recording's key): its time from MMS's alignment (diagnostic rows only), the chord sounding there in each answer
 (ignoring which syllable it sits on), and what ChordMini itself heard over the stretch the sheet holds it.
 Compared as triads (root + major/minor; dim counted as minor). usage: measure.py <work dir> [answer name ...]"""
 import json, os, sys, collections
@@ -43,7 +43,7 @@ tot = {k: collections.Counter() for k in list(NAMES) + ["model", "top3"]}
 per = {}
 for slug in sorted(os.listdir(f"{S}/results")):
     d = f"{S}/results/{slug}"
-    if not os.path.isfile(f"{d}/answer2-mms-claude-sheet.json"): continue
+    if not all(os.path.isfile(f"{d}/{f}-sheet.json") for f in NAMES.values()): continue
     al = json.load(open(f"{d}/align.json"))
     exp = sung(json.load(open(f"{d}/expected-moved.json")))
     ans = {k: sung(json.load(open(f"{d}/{f}-sheet.json"))) for k, f in NAMES.items()}

@@ -12,7 +12,7 @@ The spike's scripts are in `spikes/audio-import/`, and its results in `docs/audi
 
 **No separation, with stand-ins.** The aligner gets the full mix. ChordMini hears the mix and its harmonic part from librosa's harmonic/percussive split, which drops most of the drums, in place of the instrumental and the track without vocals and drums. The bass note comes from the mix's own low notes, the same range as the bass track's. All of it is tuned as in round 3.
 
-**The measure stays as it is.** `measure.py` compares letter positions: a sheet chord counts as right if the answer plays it within 8 letters (16 for "loose"). The sheet's chords get no times on that path, so every candidate is measured the same way, and the aligner only changes the answer, which is what's measured. Only the diagnostic rows ("model", "top3") time the sheet's chords, with MMS's times from the spike. An exact-syllable count (`TOL=0`) is reported as well, but doesn't decide.
+**The measure stays as it is.** `measure.py` compares letter positions: a sheet chord counts as right if the answer plays it within 8 letters (16 for "loose"). The sheet's chords get no times on that path, so every candidate is measured the same way, and the aligner only changes the answer, which is what's measured. Only the diagnostic rows ("model", "top3") time the sheet's chords, with MMS's times on the same input. An exact-syllable count (`TOL=0`) is reported as well, but doesn't decide.
 
 **The first to pass wins.** Candidates run in the proposal's order. The first one that passes is judged by ear against MMS, and the rest are not tried. Points within 2 of each other are noise: about 70 settings were tried on these songs.
 
