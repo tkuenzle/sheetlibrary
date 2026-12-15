@@ -195,6 +195,35 @@
     }
   }
 
+  /* A likely chord keeps its fill under the pointer or the arrow keys, so
+     the one on the letter still shows: a ring inside instead. Inside, as the
+     docked row scrolls and would cut off a ring outside. */
+  .chord-input-options li[data-guess][aria-selected="true"] {
+    background: var(--check);
+    color: var(--on-check);
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .chord-input-options li[data-current][aria-selected="true"] {
+    background: var(--on-check);
+    color: var(--check);
+  }
+
+  @media (hover: hover) {
+    .chord-input-options li[data-guess]:hover {
+      background: var(--check);
+      color: var(--on-check);
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    .chord-input-options li[data-current]:hover {
+      background: var(--on-check);
+      color: var(--check);
+    }
+  }
+
   .chord-input-actions {
     display: flex;
     justify-content: flex-end;
