@@ -107,8 +107,6 @@ jobs:
         env:
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.json
         run: |
-          probe=$(openssl rand -hex 32)
-          export PROBE_HASH=$(printf %s "$probe" | sha256sum | cut -d' ' -f1)
           just preview pr-${{ github.event.pull_request.number }}
           url=$(jq -r 'select(.type == "version-upload") | .preview_alias_url // empty' "$WRANGLER_OUTPUT_FILE_PATH" | tail -n 1)
           test -n "$url" || { echo "No preview URL in wrangler output"; exit 1; }
@@ -119,5 +117,3 @@ jobs:
           # The pull request token can't reach D1, so the preview applies its own migrations.
           curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors -X POST "$url/api/preview/migrations"
           echo "url=$url" >> "$GITHUB_OUTPUT"
-          target="https://${version:0:8}-sheetlibrary-preview.timon-kuenzle.workers.dev"
-          printf 'X-Preview-Check: %s\n' "$probe" | curl --fail-with-body --silent --show-error --header @- -X POST "$target/api/preview/migrations?probe"

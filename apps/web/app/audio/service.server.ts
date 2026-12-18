@@ -40,8 +40,7 @@ export function audioService(env: AudioEnv): AudioService {
         "Modal-Secret": env.AUDIO_PROXY_SECRET,
       },
     });
-    if (!response.ok)
-      throw new Error(`Recording service HTTP ${String(response.status)}`);
+    if (!response.ok) throw new Error("Recording service unavailable");
     return response.json<AudioReply>();
   };
 }
