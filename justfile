@@ -107,7 +107,7 @@ preview alias:
     CLOUDFLARE_ENV=preview pnpm --filter web build
     # Applies the preview worker's URL settings (preview URLs on, no routes); versions upload doesn't.
     pnpm --filter web exec wrangler triggers deploy
-    pnpm --filter web exec wrangler versions upload --preview-alias {{ alias }} --var "AUDIO_URL:${AUDIO_URL:?}"
+    pnpm --filter web exec wrangler versions upload --preview-alias {{ alias }} --var "AUDIO_URL:${AUDIO_URL:?}" --var "PROBE_HASH:${PROBE_HASH:?}"
 
 # Build, migrate and deploy to production. Needs AUDIO_URL, CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 deploy:
