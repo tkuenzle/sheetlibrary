@@ -13,3 +13,4 @@ worker-configuration.d.ts
 *.tsbuildinfo
 
 .claude/settings.local.json
+__pycache__/

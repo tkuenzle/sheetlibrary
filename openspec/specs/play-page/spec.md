@@ -244,3 +244,10 @@ In a window wider than 640px, the collections that hold the sheet SHALL show und
 #### Scenario: After choosing a collection
 - **WHEN** the owner ticks "Kinderlieder" in "Choose collections…" and selects "Done"
 - **THEN** "Kinderlieder" shows under the title too
+
+### Requirement: No alternatives on the play view
+The play view and print SHALL show a chord with alternatives like any other chord, without its alternatives or a tint.
+
+#### Scenario: Playing an imported sheet
+- **WHEN** the owner opens a sheet with chords that have alternatives on the play view
+- **THEN** its chords show without a tint, as on any sheet

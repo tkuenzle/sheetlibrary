@@ -18,6 +18,7 @@ import json, os, sys
 import numpy as np
 
 S = os.environ.get("S") or sys.argv[1]
+ALIGNER = os.environ.get("ALIGNER", "mms")  # whose word times line up the repeats
 CHANGE, CHANGE_DOWN, SHORT = 2.0, 1.0, 2.0
 PRIOR = {"key": 1.0, "secondary": 0.7, "other": 0.35}
 ROOTS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
@@ -106,7 +107,7 @@ def repeat_average(slug, R, fs, a, P=8):
         return R
     al = json.load(open(f"{S}/results/{slug}/align.json"))
     words = {}
-    for w in al["mms"]:
+    for w in al[ALIGNER]:
         words.setdefault(w["line"], []).append(w)
     groups = line_groups(slug)
     assert len(groups) == len(al["lines"]), (slug, len(groups), len(al["lines"]))
@@ -282,6 +283,8 @@ def sheet_events(slug):
     if slug in _EV:
         return _EV[slug]
     d = f"{S}/results/{slug}"
+    if not os.path.isfile(f"{d}/expected-moved.json"):  # written by check-answers.ts, a later step
+        return []
     al = json.load(open(f"{d}/align.json"))
     exp = [l for s in json.load(open(f"{d}/expected-moved.json"))["sections"] for l in s["lines"] if l["text"].strip()]
     words = {}
@@ -314,7 +317,7 @@ def right(out, slug, tol_beats=1):
         lo, hi = min(lo, t), max(hi, t)
         got = {triad_of(l) for a, b, l in segs if a < hi and b > lo}
         n += 1; ok += want in got
-    return ok, n
+    return ok, max(n, 1)
 
 
 SLUGS = sorted(s for s in os.listdir(f"{S}/results") if os.path.isfile(f"{S}/results/{s}/chordmini-probs.npy"))
