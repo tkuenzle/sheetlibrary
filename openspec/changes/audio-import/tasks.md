@@ -40,4 +40,4 @@
 
 - [x] 6.1 Run `just check` and `just spec-check`. Verify both pass.
 - [x] 6.2 Use `browser-check` at phone and desktop widths. Verify both entry points, progress, retry, cancellation and the sheet in the editor.
-- [ ] 6.3 Import a private test song on the real preview. Compare its words, key, chord positions and highlights with the spike. Cancel a second run and confirm the job stops and the library gains no sheet.
+- [x] 6.3 Import a private test song on the real preview. Compare its words, key, chord positions and highlights with the spike. Cancel a second run and confirm the job stops and the library gains no sheet.
