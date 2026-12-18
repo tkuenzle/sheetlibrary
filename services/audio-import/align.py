@@ -1,0 +1,81 @@
+"""Align supplied words to Spleeter vocals with NeMo's German Conformer."""
+
+import json
+import sys
+from pathlib import Path
+
+import torch
+import torchaudio
+from nemo.collections.asr.models import ASRModel
+from nemo.collections.asr.parts.utils import aligner_utils as nfa
+
+RATE = 16000
+
+
+@torch.inference_mode()
+def emissions(model, audio, stride):
+    # Use 20-second windows with two seconds of context on each side.
+    chunk, pad = RATE * 20, RATE * 2
+    frames = []
+    for start in range(0, audio.size(1), chunk):
+        left = max(0, start - pad)
+        end = min(start + chunk, audio.size(1))
+        clip = audio[:, left : end + pad]
+        length = torch.tensor([clip.size(1)], device=clip.device)
+        scores, size, _ = model(input_signal=clip, input_signal_length=length)
+        first = round((start - left) / stride)
+        last = first + round((end - start) / stride)
+        frames.append(scores[0, first : min(last, int(size[0]))])
+    return torch.cat(frames).float().log_softmax(-1)
+
+
+def align(path, words):
+    model = ASRModel.restore_from("/german.nemo").cuda().eval()
+    audio, rate = torchaudio.load(path)
+    audio = torchaudio.functional.resample(
+        audio.mean(0, keepdim=True), rate, RATE
+    ).cuda()
+    frame = model.cfg.preprocessor.window_stride * model.cfg.encoder.subsampling_factor
+    scores = emissions(model, audio, round(frame * RATE))
+    text = " ".join("".join(c for c in w["text"].lower() if c.isalpha()) for w in words)
+    utterance = nfa.get_utt_obj(
+        text, len(scores), model, audio_filepath=path, utt_id="song"
+    )
+    ids = utterance.token_ids_with_blanks
+    alignment = nfa.viterbi_decoding(
+        scores[None],
+        torch.tensor([ids]),
+        torch.tensor([len(scores)]),
+        torch.tensor([len(ids)]),
+        scores.device,
+    )[0]
+    utterance = nfa.add_t_start_end_to_utt_obj(utterance, alignment, frame)
+    spans = (
+        word
+        for segment in utterance.segments_and_tokens
+        if isinstance(segment, nfa.Segment)
+        for word in segment.words_and_tokens
+        if isinstance(word, nfa.Word)
+    )
+    for word, span in zip(words, spans, strict=True):
+        # Split multi-letter tokens evenly, preserving offsets in the original word.
+        letters = [i for i, c in enumerate(word["text"]) if c.isalpha()]
+        times = []
+        for token in span.tokens:
+            if token.text != nfa.BLANK_TOKEN:
+                count = len(token.text.lstrip("▁"))
+                times.extend(
+                    token.t_start + i * (token.t_end - token.t_start) / count
+                    for i in range(count)
+                )
+        word.update(
+            t0=span.t_start, t1=span.t_end, chars=dict(zip(letters, times, strict=True))
+        )
+
+
+if __name__ == "__main__":
+    directory = Path(sys.argv[1])
+    target = directory / "words.json"
+    words = json.loads(target.read_text())
+    align(str(directory / "vocals.wav"), words)
+    target.write_text(json.dumps(words))

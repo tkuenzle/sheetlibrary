@@ -42,8 +42,7 @@
   }
 
   /* The empty library: the ways to add the first sheet, as cards, as on the
-     canvas board "Empty library (first sign-in)". Three across where they
-     fit, stacked on a phone. */
+     canvas board "Empty library (first sign-in)". Two pairs, stacked on a phone. */
   .library-first {
     display: flex;
     flex-direction: column;
@@ -64,7 +63,7 @@
 
   .library-ways {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-l);
     margin: 0;
     padding: 0;

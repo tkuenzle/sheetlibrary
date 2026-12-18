@@ -1,0 +1,4 @@
+mutagen==1.47.0
+numpy==1.26.4; python_version < '3.13'
+numpy==2.5.5; python_version >= '3.13'
+pyphen==0.17.2

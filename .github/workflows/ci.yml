@@ -16,6 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -91,6 +94,14 @@ jobs:
           cache: pnpm
       - uses: extractions/setup-just@v4
       - run: pnpm install --frozen-lockfile
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Deploy shared recording preview
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: just deploy-audio preview
       - name: Upload preview
         id: upload
         env:

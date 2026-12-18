@@ -326,7 +326,7 @@ test("the New sheet ways rise in turn on a phone, and leave together", async ({
   await newSheet.click();
   const ways = page.getByRole("dialog", { name: "New sheet" });
   await expect(
-    ways.getByRole("menuitem", { name: "From Ultimate Guitar…" }),
+    ways.getByRole("menuitem", { name: "From a recording…" }),
   ).toBeVisible();
 
   const rising = await movesOf(
@@ -334,13 +334,16 @@ test("the New sheet ways rise in turn on a phone, and leave together", async ({
     "floating-menu-rise",
     "floating-menu-item",
     {
-      count: 3,
+      count: 4,
     },
   );
   const delay = (way: string) =>
     rising.find((move) => move.on.includes(way))?.delay;
-  expect(delay("From Ultimate Guitar…")).toBe(0);
-  expect(delay("From photos…")).toBeGreaterThan(0);
+  expect(delay("From a recording…")).toBe(0);
+  expect(delay("From Ultimate Guitar…")).toBeGreaterThan(0);
+  expect(delay("From photos…")).toBeGreaterThan(
+    delay("From Ultimate Guitar…") ?? Infinity,
+  );
   expect(delay("Write a new sheet")).toBeGreaterThan(
     delay("From photos…") ?? Infinity,
   );
@@ -355,10 +358,10 @@ test("the New sheet ways rise in turn on a phone, and leave together", async ({
     "floating-menu-sink",
     "floating-menu-item",
     {
-      count: 3,
+      count: 4,
     },
   );
-  expect(sinking.map((move) => move.delay)).toEqual([0, 0, 0]);
+  expect(sinking.map((move) => move.delay)).toEqual([0, 0, 0, 0]);
   expect(sinking[0]?.duration).toBeLessThan(rising[0]?.duration ?? 0);
   await expect(ways).toBeHidden();
   await expect(newSheet).toBeFocused();

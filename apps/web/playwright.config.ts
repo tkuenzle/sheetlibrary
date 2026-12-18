@@ -22,6 +22,7 @@ import {
 const env = {
   BETTER_AUTH_SECRET: "a-secret-for-end-to-end-tests-only-0123456789",
   PHOTO_MODEL: "fake",
+  AUDIO_URL: "fake",
 };
 
 // Where the app server and the dev server keep their local data during a

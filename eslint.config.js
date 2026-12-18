@@ -8,6 +8,7 @@ export default defineConfig(
   {
     ignores: [
       "**/node_modules/",
+      ".venv/",
       "**/build/",
       "**/dist/",
       "**/.react-router/",

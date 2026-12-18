@@ -361,6 +361,12 @@ const ways: {
     icon: "link",
     text: "Paste the chords and lyrics from an Ultimate Guitar page.",
   },
+  {
+    way: "recording",
+    label: "From a recording",
+    icon: "playArrow",
+    text: "Pick an MP3 and paste the lyrics. The chords are read from the recording.",
+  },
 ];
 
 // "Write it" posts to the action above, so it works before the scripts

@@ -37,8 +37,14 @@ typecheck:
     pnpm typecheck
 
 # Run unit tests.
-test:
+test: audio-test
     pnpm -r --if-present run test
+
+# Run the audio tests without Modal or model downloads.
+audio-test:
+    python3 -m venv .venv
+    .venv/bin/python -m pip install -q -r services/audio-import/requirements.txt
+    .venv/bin/python -m unittest discover -s services/audio-import
 
 # Run end-to-end tests against the built app. They migrate a database of their own.
 e2e:
@@ -75,18 +81,39 @@ tofu-plan *args:
 tofu-apply *args:
     cd infra && tofu apply -input=false {{ args }}
 
-# Build a preview and upload it to the preview worker under the given alias. Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# CI: check the service user's access, deploy audio and pass its URL to the Worker deploy.
+deploy-audio target:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export MODAL_ENVIRONMENT="sheetlibrary-{{ target }}"
+    python -m pip install modal==1.7.0
+    # Refuse credentials for a different workspace or with access to other environments.
+    python - <<'PY'
+    import modal, os
+    if modal.Workspace.from_context().hydrate().name != "tkuenzle":
+        raise SystemExit("Expected the tkuenzle workspace")
+    target = os.environ["MODAL_ENVIRONMENT"]
+    if [env.name for env in modal.Environment.objects.list()] != [target]:
+        raise SystemExit(f"Give the CI service user access to {target} only")
+    PY
+    cd services/audio-import
+    modal deploy service.py --env "$MODAL_ENVIRONMENT" --tag "$GITHUB_SHA"
+    url=$(python -c 'import modal; print(modal.Function.from_name("sheetlibrary-audio", "api").get_web_url())')
+    [[ "$url" == https://*.modal.run* ]]
+    echo "AUDIO_URL=${url%/}/" >> "$GITHUB_ENV"
+
+# Build and upload a preview. Needs AUDIO_URL, CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 preview alias:
     CLOUDFLARE_ENV=preview pnpm --filter web build
     # Applies the preview worker's URL settings (preview URLs on, no routes); versions upload doesn't.
     pnpm --filter web exec wrangler triggers deploy
-    pnpm --filter web exec wrangler versions upload --preview-alias {{ alias }}
+    pnpm --filter web exec wrangler versions upload --preview-alias {{ alias }} --var "AUDIO_URL:${AUDIO_URL:?}"
 
-# Build, migrate the production database and deploy to production. Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# Build, migrate and deploy to production. Needs AUDIO_URL, CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 deploy:
     pnpm --filter web build
     CI=true pnpm --filter web exec wrangler d1 migrations apply DB --remote --config wrangler.jsonc
-    pnpm --filter web exec wrangler deploy
+    pnpm --filter web exec wrangler deploy --var "AUDIO_URL:${AUDIO_URL:?}"
 
 # Set a new key for the photo benchmark endpoint in production, or the preview with `just benchmark-key preview`, and print it once. The old key stops working. Needs a wrangler login.
 benchmark-key env="production":

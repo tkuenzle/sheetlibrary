@@ -86,7 +86,7 @@ In a window at least 1024px wide, the navigation SHALL be a rail at the left. It
 
 #### Scenario: New sheet on another screen
 - **WHEN** a person on the collection "Christmas", in a window 1280px wide, selects "New sheet" in the rail
-- **THEN** the menu opens with "Write a new sheet", "From photos…" and "From Ultimate Guitar…"
+- **THEN** the menu opens with "Write a new sheet", "From photos…", "From Ultimate Guitar…" and "From a recording…"
 
 ### Requirement: A long list of collections
 When the collections don't fit the rail's height, their list SHALL scroll on its own. The site's name and the account SHALL stay in view.
@@ -128,15 +128,15 @@ In a window up to 640px wide, the navigation SHALL be a bar at the bottom of the
 - **THEN** the bar at the bottom shows "Sheets", marked, and "Collections", and the button "New sheet" floats above it
 
 ### Requirement: New sheet floating on phones
-In a window up to 640px wide, "New sheet" SHALL be one square button with a plus, floating above the bottom bar at the right, on every screen in the shell. It SHALL open the same three ways as in the rail. The empty library SHALL show its cards and no floating button.
+In a window up to 640px wide, "New sheet" SHALL be one square button with a plus, floating above the bottom bar at the right, on every screen in the shell. It SHALL open the same four ways as in the rail. The empty library SHALL show its cards and no floating button.
 
 #### Scenario: On Collections
 - **WHEN** a person with collections opens `/collections` on a phone
-- **THEN** the floating button is "New sheet", and it opens "Write a new sheet", "From photos…" and "From Ultimate Guitar…"
+- **THEN** the floating button is "New sheet", and it opens "Write a new sheet", "From photos…", "From Ultimate Guitar…" and "From a recording…"
 
 #### Scenario: Empty library on a phone
 - **WHEN** a person who has no sheets opens `/sheets` on a phone
-- **THEN** the page shows the three cards and no floating button
+- **THEN** the page shows the four cards and no floating button
 
 ### Requirement: Add buttons beside the heading
 "New collection" on Collections and "Add sheets" on a collection SHALL sit beside their screen's heading at every width, and SHALL NOT float. With no collections, or in an empty collection, the button SHALL be in the empty state instead.
@@ -146,15 +146,15 @@ In a window up to 640px wide, "New sheet" SHALL be one square button with a plus
 - **THEN** "Add sheets" is beside the heading, and the floating button is "New sheet"
 
 ### Requirement: The "New sheet" menu on phones
-On a phone, "New sheet" SHALL open its three ways as large buttons stacked above it, over the dimmed screen, and turn into a "Close" button while they are open. The ways SHALL rise above the button one after another, the nearest first, while the screen dims. Escape, "Close" and a tap on the dimmed screen SHALL close them, faster than they came in, with focus back on "New sheet".
+On a phone, "New sheet" SHALL open its four ways as large buttons stacked above it, over the dimmed screen, and turn into a "Close" button while they are open. The ways SHALL rise above the button one after another, the nearest first, while the screen dims. Escape, "Close" and a tap on the dimmed screen SHALL close them, faster than they came in, with focus back on "New sheet".
 
 #### Scenario: Opening the menu on a phone
 - **WHEN** a person on a phone selects "New sheet"
-- **THEN** "Write a new sheet", "From photos…" and "From Ultimate Guitar…" show above the button over the dimmed screen, and the button reads "Close"
+- **THEN** "Write a new sheet", "From photos…", "From Ultimate Guitar…" and "From a recording…" show above the button over the dimmed screen, and the button reads "Close"
 
 #### Scenario: The ways rise in turn
 - **WHEN** a person on a phone selects "New sheet"
-- **THEN** "From Ultimate Guitar…", nearest the button, starts to rise first, then "From photos…", then "Write a new sheet"
+- **THEN** "From a recording…", nearest the button, starts to rise first, then "From Ultimate Guitar…", then "From photos…", then "Write a new sheet"
 
 ### Requirement: Account in the shell
 The shell SHALL show the first letter of the person's email, in upper case and in a circle, as a link named "Account" to the account page. It SHALL sit at the bottom of the rail, and at the top right of the screen on phones, on the line of the heading. On the account page, it SHALL be marked as the current page.

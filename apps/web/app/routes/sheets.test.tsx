@@ -407,7 +407,7 @@ describe("library page", () => {
   });
 
   // Scenarios "First sign-in" and "Empty library on a phone".
-  it("offers the three ways as cards, without a floating button", () => {
+  it("offers the four ways as cards, without a floating button", () => {
     const html = render([]);
     expect(html).toContain('<h2 id="library-first">Add your first sheet</h2>');
     expect(html).toContain(
@@ -416,7 +416,12 @@ describe("library page", () => {
     const labels = [
       ...html.matchAll(/class="library-way-label">([^<]*)</g),
     ].map((match) => match[1]);
-    expect(labels).toEqual(["Write it", "From photos", "From Ultimate Guitar"]);
+    expect(labels).toEqual([
+      "Write it",
+      "From photos",
+      "From Ultimate Guitar",
+      "From a recording",
+    ]);
     expect(html).not.toContain("floating-button");
     expect(html).not.toContain("No sheets yet");
   });
@@ -430,7 +435,7 @@ describe("library page", () => {
     );
     expect(
       html.match(/<button type="button" class="library-way">/g),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
   });
 
   // Scenarios "First email sign-in" and "Opening the account page".
