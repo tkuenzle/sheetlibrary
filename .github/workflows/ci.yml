@@ -119,4 +119,5 @@ jobs:
           # The pull request token can't reach D1, so the preview applies its own migrations.
           curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors -X POST "$url/api/preview/migrations"
           echo "url=$url" >> "$GITHUB_OUTPUT"
-          printf %s "$probe" | curl --fail-with-body --silent --show-error --data-binary @- "$url/api/preview/migrations?probe"
+          target="https://${version:0:8}-sheetlibrary-preview.timon-kuenzle.workers.dev"
+          printf 'X-Preview-Check: %s\n' "$probe" | curl --fail-with-body --silent --show-error --header @- -X POST "$target/api/preview/migrations?probe"

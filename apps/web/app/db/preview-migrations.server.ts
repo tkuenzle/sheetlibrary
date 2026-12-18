@@ -21,16 +21,17 @@ export async function previewMigrations(
   // Temporary CI-only connection check. Never forward the request or run a GPU.
   if (new URL(request.url).search === "?probe") {
     const hash = (env as Env & { PROBE_HASH?: string }).PROBE_HASH;
-    if (!hash || request.headers.get("Content-Length") !== "64")
-      return new Response(null, { status: 403 });
+    const check = request.headers.get("X-Preview-Check");
+    if (!hash || check?.length !== 64)
+      return new Response("Missing CI check", { status: 403 });
     const digest = await crypto.subtle.digest(
       "SHA-256",
-      await request.arrayBuffer(),
+      new TextEncoder().encode(check),
     );
     const hex = Array.from(new Uint8Array(digest), (b) =>
       b.toString(16).padStart(2, "0"),
     ).join("");
-    if (hash !== hex) return new Response(null, { status: 403 });
+    if (hash !== hex) return new Response("Wrong version", { status: 403 });
     if (!env.AUDIO_PROXY_KEY || !env.AUDIO_PROXY_SECRET)
       return new Response("Missing Worker proxy credentials", { status: 500 });
     if (
