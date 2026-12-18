@@ -12,7 +12,7 @@ Status: early development. The [milestones](https://github.com/tkuenzle/sheetlib
 
 ## Development
 
-You need Node 24, [pnpm](https://pnpm.io) and [just](https://just.systems).
+You need Node 24, [pnpm](https://pnpm.io), [just](https://just.systems) and Python 3.11 or later with `venv` for the recording tests.
 
 ```sh
 just install                                        # install dependencies
@@ -30,6 +30,8 @@ printf 'BETTER_AUTH_SECRET=%s\nPHOTO_MODEL=fake\n' "$(openssl rand -base64 32)" 
 ```
 
 Locally, sign-in emails aren't sent. The dev server prints where it saved each one, with the link inside.
+
+Recording import uses a fake service in development and browser tests. Pick `untitled.mp3` to try a recording without tags. See [recording import](services/audio-import/README.md) for the models and deployment.
 
 ## Photo benchmark key
 

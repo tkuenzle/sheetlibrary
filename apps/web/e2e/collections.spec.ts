@@ -124,6 +124,7 @@ test("keeps the add buttons beside the heading, with New sheet floating on a pho
       "Write a new sheet",
       "From photos…",
       "From Ultimate Guitar…",
+      "From a recording…",
     ]);
     await page.keyboard.press("Escape");
   }

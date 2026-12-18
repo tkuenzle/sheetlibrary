@@ -10,15 +10,17 @@ import { useNavigate, useSubmit } from "react-router";
 
 import { ImportDialog } from "../editor/import-button";
 import { PhotoImportDialog } from "../photos/photo-import-dialog";
+import { AudioImportDialog } from "../audio/dialog";
+import type { PhotoAnswer } from "chordsheet";
 import type { MenuItem } from "../ui/menu";
 import { importedSheetPath, importSheet } from "./import";
 
-// The three ways to add a sheet, behind "New sheet" in the shell's rail, the
+// The four ways to add a sheet, behind "New sheet" in the shell's rail, the
 // floating button on Sheets and the empty library's cards. The shell renders
 // the provider, so every one of them opens the same dialogs, on any screen
 // in the shell. See openspec/specs/library-page.
 
-export type NewSheetWay = "write" | "photos" | "ultimate-guitar";
+export type NewSheetWay = "write" | "photos" | "ultimate-guitar" | "recording";
 
 // The ways as the "New sheet" menu lists them, each passed to `pick`.
 export function newSheetItems(pick: (way: NewSheetWay) => void): MenuItem[] {
@@ -42,6 +44,13 @@ export function newSheetItems(pick: (way: NewSheetWay) => void): MenuItem[] {
       icon: "link",
       onSelect: () => {
         pick("ultimate-guitar");
+      },
+    },
+    {
+      label: "From a recording…",
+      icon: "playArrow",
+      onSelect: () => {
+        pick("recording");
       },
     },
   ];
@@ -70,7 +79,7 @@ function noWay() {
 export function NewSheetProvider({ children }: { children: ReactNode }) {
   const submit = useSubmit();
   const navigate = useNavigate();
-  const [dialog, setDialog] = useState<"photos" | "ultimate-guitar">();
+  const [dialog, setDialog] = useState<Exclude<NewSheetWay, "write">>();
   const opener = useRef<HTMLElement | null>(null);
 
   const start = useCallback(
@@ -91,6 +100,13 @@ export function NewSheetProvider({ children }: { children: ReactNode }) {
     opener.current = null;
   }
 
+  async function save({ content, title, artist }: PhotoAnswer) {
+    const result = await importSheet(content, { title, artist });
+    if ("error" in result) return false;
+    void navigate(importedSheetPath(result.id, { title }));
+    return true;
+  }
+
   return (
     <NewSheetContext value={start}>
       {children}
@@ -107,13 +123,11 @@ export function NewSheetProvider({ children }: { children: ReactNode }) {
       <PhotoImportDialog
         open={dialog === "photos"}
         onClose={closed}
-        onRead={async ({ content, title, artist }) => {
-          const result = await importSheet(content, { title, artist });
-          if ("error" in result) return false;
-          void navigate(importedSheetPath(result.id, { title }));
-          return true;
-        }}
+        onRead={save}
       />
+      {dialog === "recording" && (
+        <AudioImportDialog onClose={closed} onRead={save} />
+      )}
     </NewSheetContext>
   );
 }

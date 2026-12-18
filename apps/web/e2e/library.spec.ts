@@ -110,13 +110,18 @@ test("a new account signs in to an empty library and starts a sheet", async ({
   const ways = page
     .getByRole("region", { name: "Add your first sheet" })
     .getByRole("button");
-  await expect(ways).toHaveCount(3);
+  await expect(ways).toHaveCount(4);
   await expect(ways.nth(0)).toContainText("Write it");
   await expect(ways.nth(1)).toContainText("From photos");
   await expect(ways.nth(2)).toContainText("From Ultimate Guitar");
+  await expect(ways.nth(3)).toContainText("From a recording");
+  await ways.nth(3).click();
+  const audio = page.getByRole("dialog", { name: "Import from a recording" });
+  await audio.getByRole("button", { name: "Cancel" }).click();
+  await expect(audio).toBeHidden();
   // Scenario "Empty library on a phone": the cards, and no floating button.
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(ways).toHaveCount(3);
+  await expect(ways).toHaveCount(4);
   await expect(newSheetButton(page)).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 720 });
 
@@ -435,6 +440,7 @@ test.describe("the shell", () => {
       "Write a new sheet",
       "From photos…",
       "From Ultimate Guitar…",
+      "From a recording…",
     ]);
     const buttonBox = await newSheet.boundingBox();
     const menuBox = await menu.boundingBox();
@@ -468,6 +474,7 @@ test.describe("the shell", () => {
       "Write a new sheet",
       "From photos…",
       "From Ultimate Guitar…",
+      "From a recording…",
     ]);
 
     // An import's dialog opens over the collection, and gives the focus back

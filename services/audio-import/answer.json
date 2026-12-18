@@ -1,0 +1,17 @@
+{
+  "text": "{start_of_verse: Verse 1}\n[Bb]A[F]mazing (me) C yes",
+  "escapes": { "": "[", "": "]", "": "{", "": "}" },
+  "key": { "tonic": "Bb", "minor": false },
+  "guesses": [
+    [
+      ["Bb", 0.4],
+      ["Gm", 0.45],
+      ["Eb", 0.08]
+    ],
+    [
+      ["F", 0.5],
+      ["Bb", 0.3],
+      ["F7", 0.1]
+    ]
+  ]
+}

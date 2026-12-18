@@ -39,5 +39,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: just tofu-init
       - run: just tofu-apply -auto-approve -no-color
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Deploy recording service
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: just deploy-audio production
       - run: just deploy
       - run: just smoke

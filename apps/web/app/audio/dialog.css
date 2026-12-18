@@ -1,0 +1,20 @@
+@layer components {
+  .audio-file {
+    display: flex;
+    align-items: center;
+    gap: var(--space-m);
+    margin-bottom: var(--space-xs);
+  }
+
+  .audio-file > span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: 500 var(--font-size-body) / 1.4 var(--font);
+  }
+
+  .audio-dialog .import-field textarea {
+    font: 400 var(--font-size-body) / 1.45 var(--font);
+    min-height: min(22dvh, 180px);
+  }
+}
