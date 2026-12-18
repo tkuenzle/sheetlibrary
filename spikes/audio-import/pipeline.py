@@ -104,7 +104,7 @@ def lyric_chars(lyrics: str):
     return lines, words
 
 
-def chunked_emission(model_fn, wav, chunk_s=20, pad_s=2):
+def chunked_emission(model_fn, wav, chunk_s=20, pad_s=2, stride=320):
     """Run a wav2vec2-style model over long audio in windows with context on both sides,
     keeping the middle of each window. Returns log-probs, frames x labels."""
     import torch
@@ -115,8 +115,8 @@ def chunked_emission(model_fn, wav, chunk_s=20, pad_s=2):
         a, b = max(0, s - pad), min(n, s + chunk + pad)
         with torch.inference_mode():
             em = model_fn(wav[:, a:b])  # 1 x frames x labels
-        f0 = round((s - a) / 320)
-        f1 = f0 + round((min(s + chunk, n) - s) / 320)
+        f0 = round((s - a) / stride)
+        f1 = f0 + round((min(s + chunk, n) - s) / stride)
         outs.append(em[0, f0:f1])
     return torch.cat(outs).float().log_softmax(-1)  # idempotent if already log-probs
 
@@ -224,7 +224,7 @@ def align(slug: str, lyrics: str, vocals: str = "vocals.wav", tag: str = "", ali
         vocab = tok.get_vocab()
         clean = [re.sub(r"[^\w'’-]", "", w["text"]) or w["text"] for w in words]
         phones = phonemize(clean, language="de", backend="espeak", strip=True, njobs=1,
-                           separator=Separator(phone=" ", word=" ", syllable=""))
+                           separator=Separator(phone=" ", word="\t"), preserve_empty_lines=True)
         missing = {}
 
         def to_ids(ph):
@@ -236,7 +236,7 @@ def align(slug: str, lyrics: str, vocals: str = "vocals.wav", tag: str = "", ali
             return ids
 
         per_word = []
-        for w, ps in zip(words, phones):
+        for w, ps in zip(words, phones, strict=True):
             ids = [i for ph in ps.split() for i in to_ids(ph)]
             n, k = len(w["text"]), max(len(ids), 1)
             # phoneme j stands for the letters from j*n/k on
@@ -389,6 +389,91 @@ def beats_chords_all(only: str = ""):
     print(f"total ${sum(r['cost'] for r in rs):.3f}")
 
 
+# ---------------------------------------------------------------- #209: four-track comparison
+
+four_base = modal.Image.debian_slim(python_version="3.11").apt_install("curl", "ffmpeg")
+spleeter_image = (
+    four_base.pip_install("spleeter==2.4.2", "soundfile", "numpy==1.24.3")
+    .run_commands("mkdir -p /root/pretrained_models/4stems",
+                  "curl -fsSL https://github.com/deezer/spleeter/releases/download/v1.4.0/4stems.tar.gz "
+                  "| tar xz -C /root/pretrained_models/4stems")
+)
+SCNET_SRC = ("https://raw.githubusercontent.com/ZFTurbo/Music-Source-Separation-Training/"
+             "629c103b1344de50521bf86881f96a1a1ee14098/models/scnet")
+SCNET_RELEASE = "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.9"
+scnet_image = (
+    four_base.pip_install("torch==2.7.1", "torchaudio==2.7.1", "soundfile", "numpy==1.26.4", "pyyaml")
+    .run_commands("mkdir /scnet",
+                  f"curl -fsSL {SCNET_SRC}/scnet.py -o /scnet/scnet.py",
+                  f"curl -fsSL {SCNET_SRC}/separation.py -o /scnet/separation.py",
+                  f"curl -fsSL {SCNET_RELEASE}/config_musdb18_scnet_large_starrytong.yaml -o /scnet/config.yaml",
+                  f"curl -fsSL {SCNET_RELEASE}/SCNet-large_starrytong_fixed.ckpt -o /scnet/model.ckpt")
+)
+
+
+def save_stems(slug, name, tracks):
+    import os
+    import soundfile as sf
+
+    d = f"{V}/songs/{slug}/{name}"
+    os.makedirs(d, exist_ok=True)
+    bass, other = tracks["bass"], tracks["other"]
+    sf.write(f"{d}/vocals.wav", tracks["vocals"], 44100)
+    sf.write(f"{d}/bass.wav", bass, 44100)
+    sf.write(f"{d}/nodrums.wav", bass + other, 44100)
+    sf.write(f"{d}/nonvocal.wav", bass + other + tracks["drums"], 44100)
+    vol.commit()
+
+
+@app.function(cpu=CORES, memory=MEM_GIB * 1024, image=spleeter_image, volumes={V: vol}, timeout=900)
+def spleeter_stems(slug: str):
+    start = time.time()
+    import os, subprocess
+    import numpy as np
+    from spleeter.separator import Separator
+
+    os.chdir("/root")
+    raw = subprocess.check_output(["ffmpeg", "-loglevel", "error", "-i", f"{V}/songs/{slug}/song.mp3",
+                                   "-ar", "44100", "-ac", "2", "-f", "f32le", "-"])
+    x = np.frombuffer(raw, dtype="<f4").reshape(-1, 2)
+    sep = Separator("spleeter:4stems", multiprocess=False)
+    save_stems(slug, "spleeter", sep.separate(x))
+    return time.time() - start
+
+
+@app.function(gpu=GPU, cpu=CORES, memory=MEM_GIB * 1024, image=scnet_image, volumes={V: vol}, timeout=900)
+def scnet_stems(slug: str):
+    start = time.time()
+    import sys, torch, torchaudio, yaml
+    sys.path.insert(0, "/")
+    from scnet.scnet import SCNet
+
+    cfg = yaml.safe_load(open("/scnet/config.yaml").read().split("training:")[0])
+    net = SCNet(**cfg["model"])
+    net.load_state_dict(torch.load("/scnet/model.ckpt", map_location="cpu", weights_only=True))
+    net = net.cuda().eval()
+    x, sr = torchaudio.load(f"{V}/songs/{slug}/song.mp3")
+    x = torchaudio.functional.resample(x, sr, 44100).expand(2, -1).cuda()
+    n = x.shape[1]
+    mono = x.mean(0)
+    mean, std = mono.mean(), mono.std()
+    # Normalise once per song, then overlap 11 s windows by 75%.
+    size = cfg["audio"]["chunk_size"]
+    hop = size // 4
+    x = torch.nn.functional.pad((x - mean) / std, (hop, size), mode="reflect")
+    out = torch.zeros((4, 2, x.shape[1]), device=x.device)
+    window = torch.hann_window(size, device=x.device)
+    weight = torch.zeros(x.shape[1], device=x.device)
+    with torch.inference_mode():
+        for i in range(0, n + hop, hop):
+            p = net(x[None, :, i:i + size])[0, :, :, :size]
+            out[:, :, i:i + size] += p * window
+            weight[i:i + size] += window
+    y = (out[:, :, hop:hop + n] / weight[hop:hop + n] * std + mean).transpose(1, 2).cpu().numpy()
+    save_stems(slug, "scnet", dict(zip(cfg["model"]["sources"], y, strict=True)))
+    return time.time() - start
+
+
 # ---------------------------------------------------------------- 4.1 ChordMini probabilities
 
 CM_COMMIT = "aa6e3a8d7b017f082fd2aaff9329d5c26af49c03"  # main, unchanged since 2026-06
@@ -507,7 +592,7 @@ def round3_all(only: str = ""):
 
 @app.function(cpu=CORES, memory=MEM_GIB * 1024, image=sep_image.pip_install("librosa==0.10.1"),
               volumes={V: vol}, timeout=1800)
-def retune(slug: str) -> dict:
+def retune(slug: str, separator: str = "") -> dict:
     """Shift every track there is back to standard pitch. Also, for no separation: the harmonic part
     of the tuned mix (harm-t.wav, most of the drums gone), the mix as a wav for the aligners
     (song.wav), and the low notes of the mix's harmonic part in place of the bass track
@@ -519,20 +604,25 @@ def retune(slug: str) -> dict:
     y, sr = librosa.load(f"{d}/song.mp3", sr=22050, mono=True)
     harm = librosa.effects.harmonic(y)
     tuning = float(librosa.estimate_tuning(y=harm, sr=sr, bins_per_octave=36))  # in semitones
-    sf.write(f"{d}/song.wav", y, sr)
+    if separator:
+        d = f"{d}/{separator}"
+    else:
+        sf.write(f"{d}/song.wav", y, sr)
     for src, out in (("song.mp3", "song-t.wav"), ("instrumental.wav", "instrumental-t.wav"),
                      ("nodrums.wav", "nodrums-t.wav"), ("nonvocal.wav", "nonvocal-t.wav")):
-        if src != "song.mp3" and not os.path.isfile(f"{d}/{src}"):
+        if not os.path.isfile(f"{d}/{src}"):
             continue
         z = y if src == "song.mp3" else librosa.load(f"{d}/{src}", sr=22050, mono=True)[0]
         z = librosa.effects.pitch_shift(z, sr=sr, n_steps=-tuning)
         sf.write(f"{d}/{out}", z, sr)
         if src == "song.mp3":
             sf.write(f"{d}/harm-t.wav", librosa.effects.harmonic(z), sr)
-    C = np.abs(librosa.cqt(harm, sr=sr, hop_length=2048, fmin=librosa.note_to_hz("C1"), n_bins=36, bins_per_octave=12))
+    bass = librosa.load(f"{d}/bass.wav", sr=sr, mono=True)[0] if separator else harm
+    C = np.abs(librosa.cqt(bass, sr=sr, hop_length=2048, fmin=librosa.note_to_hz("C1"), n_bins=36, bins_per_octave=12))
     chroma = C.reshape(3, 12, -1).sum(0).T
     energy = chroma.sum(1, keepdims=True)
-    np.save(f"{d}/bass-chroma-mix.npy", np.hstack([chroma / (energy + 1e-9), energy]).astype(np.float32))
+    filename = "bass-chroma.npy" if separator else "bass-chroma-mix.npy"
+    np.save(f"{d}/{filename}", np.hstack([chroma / (energy + 1e-9), energy]).astype(np.float32))
     vol.commit()
     total = time.time() - start
     return {"slug": slug, "tuning_semitones": round(tuning, 3), "total_s": total, "cost": total * (CORES * 0.0473 + MEM_GIB * 0.008) / 3600}
@@ -583,16 +673,215 @@ def models_all(lyrics_dir: str, only: str = "", rof: bool = True):
     print(f"total ${spent:.2f}")
 
 
+def align_candidate(slug, lyrics, vocals, tag, name, predict):
+    """Merge new times into the matching comparison file, never passing old times to predict."""
+    start = time.time()
+    d = f"{V}/songs/{slug}"
+    path = f"{d}/align{tag}.json"
+    with open(path) as f:
+        result = json.load(f)
+    lines, words = lyric_chars(lyrics)
+    if result["lines"] != lines or result["vocals"] != vocals:
+        raise ValueError("Lyrics or input differ from the comparison run")
+    predict(f"{d}/{vocals}", words)
+    result[name] = words
+    result[f"{name}_s"] = time.time() - start
+    with open(path, "w") as f:
+        json.dump(result, f, ensure_ascii=False)
+    vol.commit()
+    elapsed = time.time() - start
+    return {"slug": slug, "total_s": elapsed, "cost": cost(elapsed)}
+
+
+qwen_image = (align_image.apt_install("sox").pip_install("qwen-asr==0.0.6")
+              .env({"HF_HOME": f"{V}/models/qwen"}))
+
+
+@app.function(gpu=GPU, cpu=CORES, memory=MEM_GIB * 1024, image=qwen_image,
+              volumes={V: vol}, timeout=900)
+def align_qwen(slug: str, lyrics: str, vocals: str, tag: str) -> dict:
+    return align_candidate(slug, lyrics, vocals, tag, "qwen", qwen_times)
+
+
+def qwen_times(audio, words):
+    import torch
+    from qwen_asr import Qwen3ForcedAligner
+
+    model = Qwen3ForcedAligner.from_pretrained(
+        "Qwen/Qwen3-ForcedAligner-0.6B", dtype=torch.bfloat16, device_map="cuda:0")
+    spans = model.align(audio=audio, text=" ".join(w["text"] for w in words),
+                        language="German")[0]
+    for w, span in zip(words, spans, strict=True):
+        word_span(w, span.start_time, span.end_time)
+
+
+def word_span(w, a, b):
+    # Word-level models give no letter times. Space the letters evenly within the word.
+    n = len(w["text"])
+    step = (b - a) / n
+    w.update(t0=a, t1=b, chars={i: [a + i * step, a + (i + 1) * step] for i in range(n)})
+
+
+whisper_image = align_image.pip_install("stable-ts==2.19.1", "openai-whisper==20250625")
+
+
+@app.function(gpu=GPU, cpu=CORES, memory=MEM_GIB * 1024, image=whisper_image,
+              volumes={V: vol}, timeout=900)
+def align_whisper(slug: str, lyrics: str, vocals: str, tag: str) -> dict:
+    return align_candidate(slug, lyrics, vocals, tag, "whisper", whisper_times)
+
+
+def whisper_times(audio, words):
+    import stable_whisper
+    model = stable_whisper.load_model("large-v2", download_root=f"{V}/models/whisper")
+    text = " ".join(w["text"] for w in words)
+    # Retry without punctuation splits if the last words were dropped.
+    for presplit in (True, False):
+        result = model.align(audio, text, language="de", presplit=presplit, regroup=False, verbose=None)
+        # Match by character count: punctuation can be grouped with either neighbouring word.
+        letters = [(c, s) for s in result.all_words() for c in s.word if not c.isspace()]
+        if "".join(c for c, _ in letters) == text.replace(" ", ""):
+            break
+    else:
+        raise ValueError("Whisper changed the supplied text")
+    offset = 0
+    for w in words:
+        start = letters[offset][1].start
+        offset += len(w["text"])
+        word_span(w, start, letters[offset - 1][1].end)
+
+
+nemo_image = (modal.Image.debian_slim(python_version="3.11")
+              .apt_install("ffmpeg", "libsndfile1", "build-essential")
+              .pip_install("torch==2.7.1", "torchaudio==2.7.1", "nemo_toolkit[asr]==2.5.0",
+                           "transformers==4.53.3", "numpy<2", "lhotse==1.31.1")
+              .pip_install("pyarrow==20.0.0")
+              .env({"HF_HOME": f"{V}/models/nemo"}))
+
+
+@app.function(gpu=GPU, cpu=CORES, memory=MEM_GIB * 1024, image=nemo_image,
+              volumes={V: vol}, timeout=900)
+def align_nemo(slug: str, lyrics: str, vocals: str, tag: str) -> dict:
+    return align_candidate(slug, lyrics, vocals, tag, "nemo", nemo_times)
+
+
+def nemo_times(audio, words):
+    import torch, torchaudio
+    from nemo.collections.asr.models import ASRModel
+    from nemo.collections.asr.parts.utils import aligner_utils as nfa
+
+    model = ASRModel.from_pretrained("nvidia/stt_de_conformer_ctc_large").cuda().eval()
+    wav, sr = torchaudio.load(audio)
+    wav = torchaudio.functional.resample(wav.mean(0, keepdim=True), sr, SR).cuda()
+    frame = model.cfg.preprocessor.window_stride * model.cfg.encoder.subsampling_factor
+
+    def predict(x):
+        length = torch.tensor([x.size(1)], device=x.device)
+        probs, size, _ = model(input_signal=x, input_signal_length=length)
+        return probs[:, :int(size[0])]
+
+    em = chunked_emission(predict, wav, stride=round(frame * SR))
+    text = " ".join("".join(c for c in w["text"].lower() if c.isalpha()) for w in words)
+    utt = nfa.get_utt_obj(text, len(em), model, audio_filepath=audio, utt_id="song")
+    ids = utt.token_ids_with_blanks
+    alignment = nfa.viterbi_decoding(em[None], torch.tensor([ids]), torch.tensor([len(em)]),
+                                      torch.tensor([len(ids)]), em.device)[0]
+    utt = nfa.add_t_start_end_to_utt_obj(utt, alignment, frame)
+    spans = [w for seg in utt.segments_and_tokens if isinstance(seg, nfa.Segment)
+             for w in seg.words_and_tokens if isinstance(w, nfa.Word)]
+    for w, span in zip(words, spans, strict=True):
+        # SentencePiece tokens can cover several letters. Keep the original punctuation offsets.
+        letters = [i for i, c in enumerate(w["text"]) if c.isalpha()]
+        times = []
+        for t in span.tokens:
+            if t.text == nfa.BLANK_TOKEN:
+                continue
+            piece = t.text.lstrip("▁")
+            for j in range(len(piece)):
+                step = (t.t_end - t.t_start) / len(piece)
+                times.append([t.t_start + j * step, t.t_start + (j + 1) * step])
+        chars = dict(zip(letters, times, strict=True))
+        w.update(t0=span.t_start, t1=span.t_end, chars=chars)
+
+
+mfa_image = (modal.Image.micromamba(python_version="3.11")
+             .micromamba_install("montreal-forced-aligner=3.3.9", "ffmpeg", channels=["conda-forge"])
+             .apt_install("curl")
+             .run_commands(*[
+                 f"curl -fsSL https://github.com/MontrealCorpusTools/mfa-models/releases/download/"
+                 f"{kind}-german_mfa-v3.0.0/german_mfa.zip -o /{kind}.zip"
+                 for kind in ("g2p", "acoustic")]))
+
+
+@app.function(cpu=CORES, memory=MEM_GIB * 1024, image=mfa_image, volumes={V: vol}, timeout=900)
+def align_mfa(slug: str, lyrics: str, vocals: str, tag: str) -> dict:
+    result = align_candidate(slug, lyrics, vocals, tag, "mfa", mfa_times)
+    result["cost"] = result["total_s"] * (RATE_PER_HOUR - 0.74) / 3600
+    return result
+
+
+def mfa_times(audio, words):
+    import subprocess, tempfile
+    from pathlib import Path
+
+    # Generate pronunciations for the supplied spellings, including Swiss German words.
+    tokens = ["".join(c for c in w["text"].lower() if c.isalpha()) for w in words]
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "text.lab").write_text(" ".join(tokens))
+        (root / "words.txt").write_text("\n".join(sorted(set(tokens))) + "\n")
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-i", audio, "-ac", "1", "-ar", "16000",
+                        "song.wav"], cwd=tmp, check=True)
+        subprocess.run(["mfa", "g2p", "words.txt", "/g2p.zip", "dict.txt", "--quiet"],
+                       cwd=tmp, check=True)
+        # align_one can give up on a long instrumental break without using retry_beam.
+        for beam in (100, 1000):
+            run = subprocess.run(["mfa", "align_one", "song.wav", "text.lab", "dict.txt", "/acoustic.zip",
+                                  "out.json", "--output_format", "json", "--beam", str(beam),
+                                  "--retry_beam", str(beam * 4), "--quiet"], cwd=tmp, capture_output=True)
+            if run.returncode == 0:
+                break
+            if b"beam size" not in run.stderr or beam == 1000:
+                run.check_returncode()
+        tiers = json.loads((root / "out.json").read_text())["tiers"]
+        spans = [s for s in tiers["words"]["entries"] if s[2] not in ("", "sil", "<eps>", "<sil>")]
+        if [s[2] for s in spans] != tokens:
+            raise ValueError(f"MFA returned {len(spans)} spans for {len(tokens)} words, "
+                             f"{sum(s[2] not in tokens for s in spans)} unrecognised labels")
+        for w, (a, b, _) in zip(words, spans, strict=True):
+            word_span(w, a, b)
+
+
 @app.local_entrypoint()
 def align_more(lyrics_dir: str, aligners: str, vocals: str = "vocals-demucs.wav", only: str = ""):
     """More aligners on one input, added to its align file (tag as in VOCALS)."""
     import os
     slugs = song_slugs(only)
     tag = VOCALS[vocals]
-    jobs = [(s, open(os.path.join(lyrics_dir, s + ".txt"), encoding="utf-8").read(), vocals, tag, aligners)
+    jobs = [(s, open(os.path.join(lyrics_dir, s + ".txt"), encoding="utf-8").read(), vocals, tag)
             for s in slugs]
-    rs = list(align.starmap(jobs))
+    special = {"qwen": align_qwen, "nemo": align_nemo, "whisper": align_whisper, "mfa": align_mfa}
+    if aligners in special:
+        rs = list(special[aligners].starmap(jobs))
+    else:
+        rs = list(align.starmap([(*job, aligners) for job in jobs]))
     for r in rs:
         extra = {k: v for k, v in r.items() if k.endswith("_missing") or k.endswith("_s")}
         print(r["slug"], json.dumps(extra, ensure_ascii=False))
     print(f"total ${sum(r['cost'] for r in rs):.3f}")
+
+
+@app.local_entrypoint()
+def four_tracks(lyrics_dir: str, separator: str = "spleeter", only: str = ""):
+    """Reuse the mix and beat results of models_all. Keep each separator's files in its own directory."""
+    from pathlib import Path
+    slugs = song_slugs(only)
+    split = {"spleeter": spleeter_stems, "scnet": scnet_stems}[separator]
+    jobs = [(f"{s}/{separator}", (Path(lyrics_dir) / f"{s}.txt").read_text(), "vocals.wav", "") for s in slugs]
+    print("separate", list(split.map(slugs)))
+    print("prepare", [r["total_s"] for r in retune.starmap([(s, separator) for s in slugs])])
+    print("mms", [r["total_s"] for r in align.starmap([(*job, "mms") for job in jobs])])
+    print("nemo", [r["total_s"] for r in align_nemo.starmap(jobs)])
+    tracks = [(job[0], src, tag) for job in jobs for src, tag in
+              [("nonvocal-t.wav", "-inst-t"), ("nodrums-t.wav", "-nodrums-t")]]
+    print("chords", [r["total_s"] for r in chord_probs.starmap(tracks)])

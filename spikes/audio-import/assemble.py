@@ -1,7 +1,7 @@
 """Download what models_all wrote and lay out one work directory per way of separating, so
 decode.py, place.py, check-answers.ts and measure.py run on each unchanged. Throwaway.
 
-usage: assemble.py <work dir> [download]
+usage: assemble.py <work dir> [download [spleeter|scnet]]
 
 <work>/raw/<slug>/     the files from the volume
 <work>/v-<name>/       a work dir: dataset and lyrics link to <work>'s; results/<slug>/ links to raw
@@ -27,14 +27,24 @@ VARIANTS = {
             "bass-chroma.npy": "bass-chroma-mix.npy"},
 }
 
-slugs = [s for s in sorted(os.listdir(f"{S}/dataset/songs")) if os.environ.get("ONLY", s) == s]
+if len(sys.argv) > 3:
+    name = sys.argv[3]
+    if name not in ("spleeter", "scnet"):
+        sys.exit("Expected spleeter or scnet")
+    files = {f: f"{name}/{f}" for f in VARIANTS["rof"]}
+    VARIANTS = {name: files}
+    FILES = SHARED + list(files.values())
+
+slugs = [s for s in sorted(os.listdir(f"{S}/dataset/songs"))
+         if os.environ.get("ONLY", s) == s and os.path.isfile(f"{S}/dataset/songs/{s}/song.mp3")]
 if len(sys.argv) > 2 and sys.argv[2] == "download":
     for slug in slugs:
         os.makedirs(f"{S}/raw/{slug}", exist_ok=True)
         for f in FILES:
             if not os.path.isfile(f"{S}/raw/{slug}/{f}"):
+                os.makedirs(os.path.dirname(f"{S}/raw/{slug}/{f}"), exist_ok=True)
                 subprocess.run(["modal", "volume", "get", "audio-spike", f"/songs/{slug}/{f}", f"{S}/raw/{slug}/{f}"],
-                               check=False, capture_output=True)
+                               check=len(sys.argv) > 3, capture_output=True)
 
 for name, files in VARIANTS.items():
     v = f"{S}/v-{name}"

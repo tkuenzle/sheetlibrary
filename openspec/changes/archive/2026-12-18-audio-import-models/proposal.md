@@ -17,7 +17,7 @@ Audio import (#94) will probably become commercial: credits may pay for the GPU 
 - A candidate passes if "close" stays within about 2 points of round 3's 83%, and by ear it is no worse than MMS. The first one to pass wins, and later ones are not tried.
 - MMS runs once on each way of separating, to measure the separation only. It is never in the product.
 - With Demucs, ChordMini's third track (BS-RoFormer's instrumental) becomes Demucs's bass, drums and other added together, or is dropped, whichever scores higher.
-- Each licence is confirmed at its source: beat-this, Demucs, every aligner tried and the data it was trained on, and espeak-ng.
+- Check licences at the source for beat-this, Demucs, each aligner and its training data, and espeak-ng. The owner dropped the BABEL check after ruling out both XLSR-53 models.
 - The findings are written up for #94 in `docs/audio-import-models.md`. No audio, lyrics or results go in the repository.
 
 Not in this spike: anything in the app, or the service for #94.

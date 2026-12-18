@@ -2,7 +2,7 @@
 (moved to the recording's key): its time from MMS's alignment (diagnostic rows only), the chord sounding there in each answer
 (ignoring which syllable it sits on), and what ChordMini itself heard over the stretch the sheet holds it.
 Compared as triads (root + major/minor; dim counted as minor). usage: measure.py <work dir> [answer name ...]"""
-import json, os, sys, collections
+import json, os, re, sys, collections
 import numpy as np
 S = sys.argv[1]
 TOL = int(os.environ.get("TOL", "8"))
@@ -30,8 +30,14 @@ def kind(got, want):
     if d in (5, 7): return "a fifth off"
     return "other"
 
-def sung(sheet):
-    return [l for s in sheet["sections"] for l in s["lines"] if l["text"].strip()]
+def sung(sheet, lyrics=None):
+    lines = [l for s in sheet["sections"] for l in s["lines"] if l["text"].strip()]
+    if lyrics is not None and len(lines) != len(lyrics):
+        # The reader can leave a repeat count as the only text on an instrumental line.
+        lines = [l for l in lines if not re.fullmatch(r"x\d+", l["text"].strip())]
+    if lyrics is not None and [l["text"] for l in lines] != lyrics:
+        raise ValueError("Answer lines do not match the aligned lyrics")
+    return lines
 
 def sounding(lines, li, at):
     for j in range(li, -1, -1):
@@ -46,7 +52,7 @@ for slug in sorted(os.listdir(f"{S}/results")):
     if not all(os.path.isfile(f"{d}/{f}-sheet.json") for f in NAMES.values()): continue
     al = json.load(open(f"{d}/align.json"))
     exp = sung(json.load(open(f"{d}/expected-moved.json")))
-    ans = {k: sung(json.load(open(f"{d}/{f}-sheet.json"))) for k, f in NAMES.items()}
+    ans = {k: sung(json.load(open(f"{d}/{f}-sheet.json")), al["lines"]) for k, f in NAMES.items()}
     probs = np.load(f"{d}/chordmini-probs.npy"); meta = json.load(open(f"{d}/chordmini-meta.json"))
     labs = [lab_triad(l) for l in meta["labels"]]
     keys = sorted({t for t in labs if t}); idx = {t: i for i, t in enumerate(keys)}
@@ -84,7 +90,7 @@ for slug in sorted(os.listdir(f"{S}/results")):
     for k in tot: tot[k] += c_[k]
 
 n = sum(tot["model"].values())
-print(f"{n} chords on sung lines, ten songs\n")
+print(f"{n} chords on sung lines, {len(per)} song{'s' if len(per) != 1 else ''}\n")
 for k, name in [(k, k) for k in NAMES] + [("model", "ChordMini on the mix alone, told where each sheet chord starts and ends"), ("top3", "...right chord among its top 3")]:
     print(f"{name}:"); print("   " + ", ".join(f"{v} {kk}" for kk, v in tot[k].most_common()))
 print("\nright per song: " + " / ".join(NAMES))
