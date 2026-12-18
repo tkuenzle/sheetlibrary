@@ -32,7 +32,9 @@ export function audioService(env: AudioEnv): AudioService {
     const response = await fetch(env.AUDIO_URL, {
       method: "POST",
       body,
-      redirect: "error",
+      // Workers only support follow and manual. Reject redirects below so
+      // neither the recording nor the proxy credentials reach another host.
+      redirect: "manual",
       headers: {
         "Modal-Key": env.AUDIO_PROXY_KEY,
         "Modal-Secret": env.AUDIO_PROXY_SECRET,

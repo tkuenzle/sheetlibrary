@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import fixture from "../../../../services/audio-import/answer.json?raw";
 import { readRecording, type RecordingAnswer } from "./answer.server";
 import { handleAudioImport } from "./import.server";
-import type { AudioService } from "./service.server";
+import { audioService, type AudioService } from "./service.server";
 
 const origin = "https://sheetlibrary.com";
 const result = JSON.parse(fixture) as RecordingAnswer;
@@ -81,6 +81,34 @@ function send(
 }
 
 describe("recording jobs", () => {
+  it("uses manual redirects on Workers and rejects a redirect from Modal", async () => {
+    vi.stubEnv("DEV", false);
+    const post = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.redirect("https://elsewhere.test/", 307));
+    vi.stubGlobal("fetch", post);
+    try {
+      const url = "https://recordings.example.com/";
+      const service = audioService({
+        AUDIO_URL: url,
+        AUDIO_PROXY_KEY: "key",
+        AUDIO_PROXY_SECRET: "secret",
+      });
+      expect((await send(service, upload())).status).toBe(502);
+      expect(post).toHaveBeenCalledExactlyOnceWith(
+        url,
+        expect.objectContaining({
+          method: "POST",
+          redirect: "manual",
+          headers: { "Modal-Key": "key", "Modal-Secret": "secret" },
+        }),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("checks session, origin, size, file count and lyrics before contacting Modal", async () => {
     const service = vi.fn<AudioService>();
     expect((await send(service, upload(), undefined, null)).status).toBe(401);
