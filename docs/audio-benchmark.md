@@ -1,0 +1,74 @@
+# Recording benchmark (#210)
+
+## Review a recording
+
+Use a private checkout of `sheetlibrary-dataset` with the MP3s pulled through Git LFS. From the app repository, with dependencies installed:
+
+```sh
+pnpm --filter web audio-benchmark review ../sheetlibrary-dataset xD6UeVo6tHdp 9b8uaklHI0HX
+```
+
+Open the local URL it prints. The first visit copies each printed sheet into `audio/references/<id>/reference.json` in the private checkout. The MP3 stays in place. Save drafts there as you go. Use the ten spike songs for tuning. For a fresh independent song, pass `--test` before its ID on first use. Keep that song and all its variants out of tuning.
+
+1. Play the recording. Transpose to its key and write out every repeat. Copy a section and move it into place with the editor's section controls. For `9b8uaklHI0HX`, listen for the repeat missing from the printed sheet. Save a draft.
+2. For line playback, choose **Time lines on Modal**. This runs the models in the `main` environment using your local Modal login. It costs GPU time. The recording and lyrics go to Modal, which may retain them for up to seven days. Both this button and a full benchmark run save playback times for the complete lyrics. After changing words or repeats, save and time the lines again.
+3. Replay a line with its play button or seek manually if the timing is off. Slow down with the speed menu. Click the line to activate it, edit chords, drag them to the right syllable and add any missing ones with Cmd/Ctrl+K. Keep the chords you would play, including details like G7. For an instrumental, choose **Copy chords only** beside a section. It inserts the changes directly below, keeping each line that has chords. Move the new section into place with the editor controls.
+4. Save a draft to refresh the line list. Mark uncertain lines **Unsure**. For example, for an unaccompanied passage you can keep the changes you would play and skip judging them. Check **Omit** on the occurrence of a repeated line to leave it out of the shorter input. The complete reference keeps those lines.
+5. Check the result by ear. **Mark reviewed** saves it for the benchmark. Move to the next song. Review and commit the references only in the private checkout.
+
+For a browser check, leave the review server running and run `pnpm --filter web exec node scripts/audio-benchmark/check-review.ts` with its URL as the last argument. It uses the player with a made-up sheet and simulated cues. It does not spend GPU time or save over the reference.
+
+## Run and rescore
+
+Install the Modal CLI version in `services/audio-import/README.md` and sign in to the workspace with access to `main`. With the two references marked reviewed, run:
+
+```sh
+pnpm --filter web audio-benchmark run ../sheetlibrary-dataset xD6UeVo6tHdp 9b8uaklHI0HX
+```
+
+Each song gets one paid job with complete lyrics. Each song with omissions gets another with shorter lyrics. The script uses the pipeline in this checkout and the production threshold in `apps/web/wrangler.jsonc`. It prints a run ID on stderr and the report as JSON on stdout. Keep `audio/runs/<run ID>/run.json` private: it holds the reference, input, raw guesses, times and costs. A failed reading is counted and the command exits with an error after reporting the others.
+
+To repeat the scoring offline, set `RUN_ID` to the ID printed by the first command. For the pilot:
+
+```sh
+RUN_ID=2026-12-20T09-27-52.297Z
+pnpm --filter web audio-benchmark rescore ../sheetlibrary-dataset "$RUN_ID"
+```
+
+Each completed run saves `summary.json` beside `run.json`. Its `groups` are the original report, including failures. `scoringVersion` identifies the rules that produced it. Bump `scoringVersion` in `report.ts` whenever a change can affect scores for saved answers. Commit both files and the reviewed `reference.json` files in the private dataset. Leave `playback.json` out of Git.
+
+Rescoring uses the saved inputs, answers and threshold with the current scoring rules. It prints the new report and leaves both files unchanged. Both commands group results by set and lyric variant. `delta` subtracts the latest earlier result for the same recording, reference and input variant. An overall delta needs a match for every scored song. `repeatDelta` subtracts the complete reading on the same retained lines. Rates are fractions, `editsPer100` is a count per hundred, and `null` means unavailable.
+
+`seconds` measures processing in the L4 job, including CPU work with the GPU reserved. `elapsed` also covers starting Modal and transferring data. `usd` estimates processing cost using the [Modal rates](https://modal.com/pricing) saved with the run for an L4, four cores and 16 GiB of memory. It excludes startup, credits and transfers. Both chord scores describe the same jobs, so count the costs once.
+
+## Reading the scores
+
+Compare the same recording in its reviewed key. Count changes in playing order, including instrumental chords in the gap where they occur. Skip unsure passages on both sides and report the two skipped counts. The missing-repeat comparison uses just the retained sung lines on both sides. An omitted chorus costs nothing; a misplaced chord in the next verse still counts.
+
+- **Exact** matches root, suffix and bass by pitch and canonical spelling. F# and Gb agree. **Simplified** drops bass and extensions. G7 matches G, Am7 matches Am, and Bm7b5 matches Bdim. Major, minor, diminished, augmented and suspended forms stay distinct.
+- **Edits per 100** = 100 × (wrong + missing + extra) / judged reference chords. Lower is better. Match in order with the fewest edits. Prefer the same position when two alignments cost the same. Each chord can match once.
+- **Placement** uses correctly recognized sung changes only. Exact means the reviewed letter. Within one includes the same syllable and its neighbors, using Swiss German syllable breaks. There are no time labels to enter.
+- **Combined** counts a hit for a matching chord at the reviewed letter. Precision divides hits by imported sung changes, recall by reference sung changes. F1 is twice the hits divided by the sum of both counts. With two correct names, one a syllable late, and one extra, exact placement is 1/2, within one is 2/2, precision is 1/3, recall is 1/2 and F1 is 40%.
+- **Review effort** divides all highlighted chords by all imported chords, including unsure passages. **Error recall** divides highlighted wrong or extra chords by all wrong or extra chords. Report the error rate separately among judged marked and unmarked chords. If five highlights among 20 chords catch three of four errors, effort is 25%, recall is 75%, and the two error rates are 3/5 and 1/15. Missing changes have no highlight. Misplaced chords count under placement.
+- **Alternatives** use wrong names paired to a reference change. Available means either other guess matches. Offered means the chord is also highlighted. Two correct alternatives with only one shown give 100% available and 50% offered. This measures a name correction; a misplaced chord still needs moving.
+- **Budgets** use the lowest chosen likelihoods across a set and variant. Compare against the app threshold separately. Keep ties together, staying under or at the budget. Five budgets from 10% through 30% reuse the same guesses.
+
+Overall rates use pooled counts. A rate with a zero denominator is unavailable. The examples are covered by `pnpm --filter web test scripts/audio-benchmark`.
+
+## Two-song pilot, 2026-12-20
+
+Three jobs on the tuning set, using the pipeline at `baabb35`. All succeeded. Exact and simplified scores agreed on these recordings. The pilot's `summary.json` preserves the original version 1 scores. The table uses version 2, saved separately as `summary-v2.json` for this pilot. It keeps sung changes on their own side of an instrumental break.
+
+| Complete lyrics | Wrong | Missing | Extra | Sung hits | Combined F1 |
+| --------------- | ----: | ------: | ----: | --------: | ----------: |
+| `xD6UeVo6tHdp`  |     2 |       1 |     4 |     10/11 |       95.2% |
+| `9b8uaklHI0HX`  |     0 |       2 |     4 |     43/51 |       86.0% |
+| Pooled          |     2 |       3 |     8 |     53/62 |       87.6% |
+
+All ten wrong or extra chords were instrumental. At 0.62, the app highlighted 5 of 93 imported chords and caught 1 of the 10 errors. Both wrong names had a matching alternative, and the editor offered one. Even at a 30% budget, highlights caught only 2 of 10.
+
+For `9b8uaklHI0HX`, the first eight lines contributed 17 skipped reference changes and one skipped imported change. Including those lines would lower complete-input F1 from 86.0% to 72.9%.
+
+Omitting the second eight-line pass reduced F1 from 81.8% to 55.1% on the same retained sung lines. Both readings had 27 exact hits for 34 reference changes. The number of imported changes on those lines went from 32 to 64.
+
+The three jobs took 317 seconds of processing and 352 seconds elapsed in total. Estimated processing cost was $0.093. This small tuning run does not estimate performance on fresh recordings.

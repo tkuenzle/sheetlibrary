@@ -1,0 +1,86 @@
+.review {
+  max-width: 78rem;
+  margin: auto;
+  padding: 0 2vw 10rem;
+}
+.review header {
+  position: sticky;
+  top: 0;
+  background: Canvas;
+  color: CanvasText;
+  z-index: 5;
+  padding: 1rem 0;
+  border-bottom: 1px solid #8886;
+}
+.review .controls,
+.review .note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0.4rem 0;
+}
+.review header button,
+.review aside button,
+.review select {
+  background: Canvas;
+  color: CanvasText;
+  border: 1px solid #8888;
+  border-radius: 0.55rem;
+  padding: 0.45rem 0.7rem;
+  font: inherit;
+  cursor: pointer;
+}
+.review header .primary {
+  background: #17634c;
+  color: white;
+}
+.review [role="status"] {
+  margin-left: auto;
+  font-size: 0.9rem;
+}
+.review audio {
+  flex: 1;
+  min-width: 12rem;
+  height: 2.6rem;
+}
+.review .columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(20rem, 1fr);
+  gap: 3rem;
+}
+.review p {
+  margin: 1rem 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+.review aside {
+  font-size: 0.9rem;
+  padding-top: 1rem;
+}
+.review aside h2 {
+  font-size: 1.1rem;
+}
+.review aside section {
+  margin: 1.5rem 0;
+}
+.review aside strong {
+  flex: 1;
+}
+.review .note {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #8884;
+}
+.review .note span {
+  flex: 1;
+  min-width: 6rem;
+  overflow-wrap: anywhere;
+}
+.review .note input {
+  margin-right: 0.3rem;
+}
+@media (max-width: 50rem) {
+  .review .columns {
+    display: block;
+  }
+}

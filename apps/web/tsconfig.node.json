@@ -1,7 +1,14 @@
 {
   "extends": "../../tsconfig.base.json",
   // The photo benchmark in scripts/ shrinks photos with the app's own code.
-  "include": ["*.ts", "e2e/**/*.ts", "scripts/**/*.ts", "app/photos/shrink.ts"],
+  "include": [
+    "*.ts",
+    "e2e/**/*.ts",
+    "scripts/**/*.ts",
+    "app/photos/shrink.ts",
+    "harness/audio-model.ts",
+    "app/audio/answer.server.ts"
+  ],
   "exclude": ["worker-configuration.d.ts"],
   "compilerOptions": {
     "composite": true,
