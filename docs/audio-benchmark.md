@@ -72,3 +72,21 @@ For `9b8uaklHI0HX`, the first eight lines contributed 17 skipped reference chang
 Omitting the second eight-line pass reduced F1 from 81.8% to 55.1% on the same retained sung lines. Both readings had 27 exact hits for 34 reference changes. The number of imported changes on those lines went from 32 to 64.
 
 The three jobs took 317 seconds of processing and 352 seconds elapsed in total. Estimated processing cost was $0.093. This small tuning run does not estimate performance on fresh recordings.
+
+## Six-song tuning baseline, 2026-12-21
+
+Seven new imports and the three pilot imports used the same pipeline and threshold (0.62). All ten succeeded. Scoring version 2 gives the following combined F1 scores with complete lyrics:
+
+| Sheet          | Simplified | Exact |
+| -------------- | ---------: | ----: |
+| `xD6UeVo6tHdp` |      95.2% | 95.2% |
+| `9b8uaklHI0HX` |      86.0% | 86.0% |
+| `UUQemVkVs0Ca` |       0.0% |  0.0% |
+| `-8NEizVEEBgz` |      65.1% | 50.6% |
+| `Rz8kumo1cC9R` |       0.0% |  0.0% |
+| `BPxmB7N6730z` |      57.0% | 27.9% |
+| Pooled         |      49.3% | 37.5% |
+
+The two zeroes reflect a one-semitone difference across each recording. In a separate check, moving just those two references up one semitone raised pooled F1 to 65.0% simplified and 52.4% exact. The baseline keeps the reviewed keys. The app highlighted 89 of 325 imported chords and caught 51 of 126 wrong or extra chords under the simplified rule.
+
+Four recordings had omissions. On the same 144 judged sung changes, simplified F1 fell from 47.3% to 34.6% with shorter lyrics. Both inputs yielded 62 correct placements, while the number of imported changes rose from 118 to 214. Exact F1 fell from 38.2% to 27.4%.
