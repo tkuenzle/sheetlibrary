@@ -14,12 +14,16 @@ import {
   type SheetEditorHandle,
 } from "../app/editor/sheet-editor";
 import {
+  addBreak,
   instrumental,
   linesOf,
   lyrics,
+  sameWords,
+  type Comparison,
   type Reference,
   type Cues,
 } from "./audio-model";
+import { ComparisonBar } from "./comparison";
 
 function toggle(list: number[], i: number) {
   return list.includes(i)
@@ -29,10 +33,12 @@ function toggle(list: number[], i: number) {
 
 function Review({
   initial,
+  comparison,
   index,
   count,
 }: {
   initial: Reference;
+  comparison?: Comparison;
   index: number;
   count: number;
 }) {
@@ -46,7 +52,7 @@ function Review({
   const key = songKey(ref.sheet);
   const keys = keysToMoveTo(key?.minor ?? false).flat();
   const base = `/private/${String(index)}`;
-  const [cues, setCues] = useState<Cues>({});
+  const [cues, setCues] = useState<Cues>(comparison?.cues ?? {});
   const [timing, setTiming] = useState(false);
   const stop = useRef<number | null>(null);
   const complete = lyrics(ref, "complete");
@@ -54,6 +60,7 @@ function Review({
   const [timedText, setTimedText] = useState("");
 
   useEffect(() => {
+    if (comparison) return;
     let active = true;
     void fetch(`${base}/cues`)
       .then(async (response) => {
@@ -70,7 +77,7 @@ function Review({
     return () => {
       active = false;
     };
-  }, [base, savedText]);
+  }, [base, savedText, comparison]);
 
   async function align() {
     setTiming(true);
@@ -89,11 +96,11 @@ function Review({
       setTiming(false);
     }
   }
-  function play([start, end]: [number, number]) {
+  function play([start, end]: [number, number | null], padding = 0.5) {
     const player = audio.current;
     if (!player) return;
-    stop.current = end + 0.5;
-    player.currentTime = Math.max(0, start - 0.5);
+    stop.current = end === null ? null : end + padding;
+    player.currentTime = Math.max(0, start - padding);
     void player.play().catch(() => {
       status("Could not play recording");
     });
@@ -222,6 +229,9 @@ function Review({
     changed();
   }
   let occurrence = 0;
+  const timed = comparison
+    ? sameWords(ref, comparison)
+    : timedText === complete.text;
   return (
     <main className="review">
       <header>
@@ -298,15 +308,46 @@ function Review({
               ))}
             </select>
           </label>
-          <button
-            disabled={busy}
-            onClick={() => {
-              insert(-1, "intro");
-            }}
-          >
-            Add intro
-          </button>
+          {!comparison && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                insert(-1, "intro");
+              }}
+            >
+              Add intro
+            </button>
+          )}
         </div>
+        {comparison && (
+          <div inert={busy}>
+            <ComparisonBar
+              comparison={comparison}
+              draft={ref}
+              version={version}
+              play={(cue) => {
+                play(cue, 2);
+              }}
+              pause={() => audio.current?.pause()}
+              mark={(lines, unsure) => {
+                const rest = ref.unsure.filter((n) => !lines.includes(n));
+                setRef({
+                  ...ref,
+                  unsure: unsure
+                    ? [...rest, ...lines].sort((a, b) => a - b)
+                    : rest,
+                });
+                changed();
+              }}
+              insert={(passage) => {
+                update((next) => {
+                  if (sameWords(next, comparison))
+                    addBreak(next, passage, key?.tonic ?? "C");
+                });
+              }}
+            />
+          </div>
+        )}
       </header>
       <div className="columns" inert={busy}>
         <div>
@@ -324,7 +365,7 @@ function Review({
         </div>
         <aside>
           <h2>Listening notes</h2>
-          {timedText !== complete.text && (
+          {!comparison && !timed && (
             <button
               disabled={timing || busy || dirty}
               onClick={() => void align()}
@@ -361,10 +402,9 @@ function Review({
               </div>
               {section.lines.map((line) => {
                 const n = occurrence++;
-                const cue =
-                  timedText === complete.text
-                    ? cues[complete.occurrences.indexOf(n)]
-                    : undefined;
+                const cue = timed
+                  ? cues[complete.occurrences.indexOf(n)]
+                  : undefined;
                 return (
                   <div className="note" key={n}>
                     {cue && (
@@ -412,8 +452,16 @@ const container = document.getElementById("root");
 if (!container) throw new Error("Missing root");
 const root = createRoot(container);
 const response = await fetch("/private/songs");
-const songs = await response.json<Reference[]>();
+const songs =
+  await response.json<{ ref: Reference; comparison?: Comparison }[]>();
 const index = Number(new URLSearchParams(location.search).get("song"));
 const initial = songs[index];
 if (initial)
-  root.render(<Review initial={initial} index={index} count={songs.length} />);
+  root.render(
+    <Review
+      initial={initial.ref}
+      comparison={initial.comparison}
+      index={index}
+      count={songs.length}
+    />,
+  );

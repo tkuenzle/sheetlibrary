@@ -29,3 +29,9 @@
 - [x] 4.3 Document running and rescoring. Test that the public summary contains only sheet IDs and measurements.
 - [x] 4.4 Run the documented pilot on both reviewed songs and the shorter input. Verify that offline rescoring reproduces the results and the photo references are unchanged.
 - [x] 4.5 Save the original summary with its scoring version. Verify that rescoring leaves the original files unchanged. Keep playback times out of Git.
+
+## 5. Second review
+
+- [x] 5.1 Find disagreements in saved complete imports. Test repeated lines, placement and instrumental gaps.
+- [x] 5.2 Save second reviews separately. Verify that the first review and run stay unchanged.
+- [x] 5.3 Check replay with context, reveal, navigation, edits and uncertainty marks in the browser. Document the command.

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { build, preview } from "vite";
 import type { Reference } from "../../harness/audio-model";
+import { comparisons } from "./compare";
 import { song } from "./dataset";
 import { playback } from "./modal";
 import { run, saved, summarize } from "./run";
@@ -33,21 +34,26 @@ export async function main(command: string, root: string, args: string[]) {
       process.exitCode = 1;
     return;
   }
-  if (command !== "review" || !args.length)
-    throw new Error("Expected review <dataset> <sheet id>...");
+  if (command !== "review" && command !== "compare")
+    throw new Error("Expected review or compare");
+  if (command === "compare" && !args.length)
+    throw new Error("Give a saved run ID");
   const set = args[0] === "--test" ? "test" : "tuning";
-  const songs = (set === "test" ? args.slice(1) : args).map((id) => {
-    const data = song(root, id);
-    data.prepare(set);
-    return data;
-  });
+  const songs =
+    command === "compare"
+      ? args.flatMap((date) => comparisons(root, date))
+      : (set === "test" ? args.slice(1) : args).map((id) => {
+          const data = song(root, id);
+          data.prepare(set);
+          return data;
+        });
   if (!songs.length) throw new Error("Choose a recording");
   const host = "127.0.0.1";
   const config = {
     configFile: false as const,
     root: resolve("harness"),
     build: {
-      outDir: resolve("dist/audio-review"),
+      outDir: resolve(`dist/audio-${command}`),
       emptyOutDir: true,
       rolldownOptions: { input: resolve("harness/review.html") },
     },
@@ -80,7 +86,14 @@ export async function main(command: string, root: string, args: string[]) {
             async function handle() {
               if (req.url === "/songs") {
                 res.setHeader("Content-Type", "application/json");
-                res.end(JSON.stringify(songs.map((s) => s.load())));
+                res.end(
+                  JSON.stringify(
+                    songs.map((s) => ({
+                      ref: s.load(),
+                      comparison: "comparison" in s ? s.comparison : undefined,
+                    })),
+                  ),
+                );
                 return;
               }
               const match = /^\/(\d+)\/(mp3|save|cues)$/.exec(req.url ?? "");
@@ -95,6 +108,10 @@ export async function main(command: string, root: string, args: string[]) {
                 return;
               }
               if (match[2] === "cues") {
+                if ("comparison" in data) {
+                  res.writeHead(405).end();
+                  return;
+                }
                 res.setHeader("Content-Type", "application/json");
                 res.end(
                   JSON.stringify(await playback(data, req.method === "POST")),

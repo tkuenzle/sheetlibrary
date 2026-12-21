@@ -24,6 +24,13 @@ The reviewer SHALL be able to replay a line at normal or reduced speed, add, rem
 - **WHEN** the reviewer replays a line slowly, changes G to G7, moves it to the next syllable and marks the following line unsure
 - **THEN** the saved reference keeps G7 at that syllable and the uncertainty mark on the following line
 
+### Requirement: Second review by ear
+The reviewer SHALL be able to jump between disagreements and replay each passage with context from a saved run. The page SHALL hide the imported version until requested for that passage. Corrections and uncertainty marks SHALL leave the original review and run intact.
+
+#### Scenario: Check a repeated line
+- **WHEN** the reviewer replays the second occurrence, reveals the import, corrects a chord and goes to the next disagreement
+- **THEN** the next import is hidden and saving keeps the correction in a separate copy
+
 ### Requirement: Two lyric inputs from one review
 The test set SHALL derive complete lyrics from the reviewed sheet and allow selected occurrences of repeated lines or sections to be left out of a separate input. Each retained line SHALL refer to its original occurrence in the same reference.
 

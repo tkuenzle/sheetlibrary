@@ -1,7 +1,7 @@
 // Against a running local review page. Use its player, but never read or save
 // any of the reviewer's sheets.
 import { chromium, expect } from "@playwright/test";
-import type { Reference } from "../../harness/audio-model";
+import type { Comparison, Reference } from "../../harness/audio-model";
 
 const browser = await chromium.launch();
 try {
@@ -23,7 +23,7 @@ try {
     },
   };
   await page.route("**/private/songs", async (route) =>
-    route.fulfill({ json: [ref] }),
+    route.fulfill({ json: [{ ref }] }),
   );
   await page.route("**/private/0/save", async (route) => {
     ref = route.request().postDataJSON() as Reference;
@@ -135,6 +135,69 @@ try {
   await expect(page.getByLabel("Unsure").nth(2)).not.toBeChecked();
   await expect(page.getByLabel("Unsure").last()).toBeChecked();
   await expect(page.getByLabel("Omit").last()).toBeChecked();
+
+  const line = ref.sheet.sections[1]?.lines[0];
+  if (!line) throw new Error("Missing sung line");
+  const comparison: Comparison = {
+    words: [line.text, line.text],
+    cues: { 0: [4, 6], 1: [10, 12] },
+    passages: [0, 1].map((index) => ({
+      sung: true,
+      index,
+      original: line,
+      detailOnly: !index,
+      imported: {
+        text: line.text,
+        chords: [{ root: index ? "A" : "G", at: 9 }],
+      },
+      cue: index ? [10, 12] : [4, 6],
+    })),
+  };
+  await page.route("**/private/songs", async (route) =>
+    route.fulfill({ json: [{ ref, comparison }] }),
+  );
+  await page.reload();
+  await expect(page.getByText("Second review")).toBeVisible();
+  await expect(
+    page.getByText("Time lines on Modal", { exact: false }),
+  ).toHaveCount(0);
+  const readings = page.locator(".readings b");
+  await expect(readings).toHaveText(["G7"]);
+  await page.getByText("Reveal import").click();
+  await expect(readings).toHaveText(["G7", "G"]);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(readings).toHaveText(["G7"]);
+  await page.getByText("Replay with context").click();
+  await expect
+    .poll(() => player.evaluate((a) => (a as HTMLAudioElement).currentTime))
+    .toBeGreaterThanOrEqual(8);
+  expect(
+    await player.evaluate((a) => (a as HTMLAudioElement).currentTime),
+  ).toBeLessThan(9);
+  await page.getByText("Reveal import").click();
+  await expect(readings).toHaveText(["G7", "A"]);
+  await page.getByLabel("Include bass").uncheck();
+  await expect(page.getByLabel("Disagreement").locator("option")).toHaveCount(
+    1,
+  );
+  await expect(readings).toHaveText(["G7"]);
+  await page.getByLabel("Unsure about passage").uncheck();
+  const row = page.locator(".ProseMirror .line").last();
+  await expect
+    .poll(() => row.evaluate((el) => getComputedStyle(el).boxShadow))
+    .not.toBe("none");
+  await row.click();
+  await page.locator(".chord-label").last().click();
+  await page.locator(".chord-input input").fill("Am");
+  await page.keyboard.press("Enter");
+  await page.getByText("Mark reviewed").click();
+  await expect(page.getByRole("status")).toHaveText("Reviewed");
+  await page.reload();
+  await expect(page.locator(".chord-label").last()).toHaveText("Am");
+  await expect(readings).toHaveText(["G7"]);
+  expect(ref.unsure).toEqual([0]);
+  expect(ref.omit).toEqual([3]);
+  expect(generations).toBe(2);
 } finally {
   await browser.close();
 }

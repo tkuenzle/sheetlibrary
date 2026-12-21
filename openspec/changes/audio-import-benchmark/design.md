@@ -16,6 +16,8 @@ Use a local review page with the existing chord editor and a recording player. K
 
 Let the reviewer fix the key and repeats before generating playback cues. Use the first and last aligned words of each line for replay and keep manual seeking available. Recompute cues when the lyrics change. These times help listening only; scoring against them would let a bad alignment grade itself.
 
+For a second review, compare the complete import with the reference saved in that run. Group disagreements by sung occurrence or instrumental gap. Keep this list fixed while the reviewer edits a separate copy, so corrections cannot move the next listening target. Reuse the run's playback cues.
+
 ### Run the same models with private diagnostics
 
 Use a benchmark-only Modal command with the service image, input checks and pipeline from the checkout. Capture line cues before scratch cleanup, the raw answer with all guesses, and time inside the L4 job. This avoids exposing diagnostics through the signed-in app. Read the answer locally with `readRecording` and the app's configured threshold. Keep raw guesses in emitted order for rescoring.

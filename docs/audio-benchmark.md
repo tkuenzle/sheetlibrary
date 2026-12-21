@@ -18,6 +18,21 @@ Open the local URL it prints. The first visit copies each printed sheet into `au
 
 For a browser check, leave the review server running and run `pnpm --filter web exec node scripts/audio-benchmark/check-review.ts` with its URL as the last argument. It uses the player with a made-up sheet and simulated cues. It does not spend GPU time or save over the reference.
 
+## Check disagreements by ear
+
+After a run, open a second review with one or more saved run IDs:
+
+```sh
+pnpm --filter web audio-benchmark compare ../sheetlibrary-dataset 2026-12-21T07-20-35.297Z 2026-12-20T09-27-52.297Z
+```
+
+The page uses the successful complete imports and their saved line times. It makes no calls to Modal. Each stop is a sung line or instrumental passage where a chord or its position differs from the first review. Uncheck **Include bass & extension differences** to skip passages that agree under simplified scoring.
+
+1. Pick a disagreement. **Replay with context** includes two seconds on either side where available. Timing is approximate, especially for instrumental breaks. Seek manually if needed.
+2. Decide what you would play. **Reveal import** shows the imported chords before their letters. Moving on hides the import again.
+3. Correct the highlighted passage in the editor, mark it **Unsure** or leave it unchanged. **Add instrumental** starts an absent passage with a single editable chord. Save a draft after structural changes. Changing sung words or their order disables automatic line selection because the run uses the original lyrics.
+4. **Save draft** and **Mark reviewed** write only to `audio/comparisons/<run ID>/<sheet ID>.json` in the private checkout. Reopen the same run to continue. The list always compares the two original sheets. Inspect the second copy before using any corrections in the benchmark. Neither the first reference nor historical scores change.
+
 ## Run and rescore
 
 Install the Modal CLI version in `services/audio-import/README.md` and sign in to the workspace with access to `main`. With the two references marked reviewed, run:

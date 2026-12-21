@@ -8,6 +8,7 @@ The recording can differ from the printed sheet in key, repeats and chords. To t
 
 - Pilot review on two existing recordings, one with a missing repeat. Start from a copy of the printed sheet in the recording's key. Let the reviewer replay a line, edit chords and their positions, copy repeats, add instrumental passages and mark uncertain passages. Hide model confidence and highlights. No manual timestamps are needed.
 - Save one independent reference per recording, with the preferred chords and all repeats written out. Test complete lyrics separately from copies with repeats removed. Measure how much an omission affects the remaining lines. Handling missing repeats belongs to #205.
+- Let the reviewer revisit disagreements by ear after a run. Reveal the import on request and save corrections separately from the first review.
 - Count wrong, missing and extra chord changes in order. Score simplified and exact chords separately: G matches G7 only in the simplified score. Keep diminished, augmented and suspended chords distinct. Equivalent spellings match in both.
 - Exclude uncertain passages from quality scores and report how much was skipped. Count all highlights toward review effort.
 - For correct changes on sung lines, report how many land on the right syllable and how many land within one syllable. Report precision, recall and F1 for the right chord on the right syllable under both scoring rules.

@@ -11,6 +11,7 @@ import { readPhotoAnswer } from "chordsheet";
 import { expect, it, vi } from "vitest";
 import { read, song, write } from "./dataset";
 import { playback, type Job } from "./modal";
+import { comparisons } from "./compare";
 import { run, saved } from "./run";
 import { report, scoringVersion } from "./report";
 import { execFileSync } from "node:child_process";
@@ -74,6 +75,22 @@ it("preserves inputs and guesses alongside a failed reading", async ({
   });
   expect(saved(root, result.date)).toEqual(result);
   expect(await playback(song(root, id), false)).toEqual(answer.cues);
+  const original = song(root, id).load();
+  const copies = comparisons(root, result.date);
+  expect(copies).toHaveLength(1);
+  const copy = copies[0];
+  if (!copy) throw new Error();
+  expect(copy.load().reviewed).toBe(false);
+  expect(copy.comparison.cues).toEqual(answer.cues);
+  expect(copy.comparison.passages).toEqual([]);
+  const edited = { ...copy.load(), unsure: [0], reviewed: true };
+  copy.save(edited);
+  expect(comparisons(root, result.date)[0]?.load()).toEqual(edited);
+  expect(() => {
+    copy.save({ ...edited, set: "test" });
+  }).toThrow();
+  expect(song(root, id).load()).toEqual(original);
+  expect(saved(root, result.date)).toEqual(result);
   const groups = report(saved(root, result.date));
   expect(
     read(join(root, "audio", "runs", result.date, "summary.json")),

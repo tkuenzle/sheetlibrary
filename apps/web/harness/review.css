@@ -79,6 +79,56 @@
 .review .note input {
   margin-right: 0.3rem;
 }
+.review button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.review .comparison {
+  border-top: 1px solid #8885;
+  margin-top: 0.7rem;
+  font-size: 0.9rem;
+}
+.comparison small {
+  color: var(--text-muted);
+}
+.comparison .readings {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 1rem;
+  padding: 0.55rem 0.75rem;
+  background: var(--surface-active);
+  border-radius: 0.6rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  max-height: 22dvh;
+  overflow: auto;
+}
+.comparison .readings b {
+  display: inline-block;
+  background: var(--accent-soft);
+  color: var(--on-accent-soft);
+  border-radius: 0.3rem;
+  padding: 0 0.3rem;
+  margin: 0 0.12rem;
+}
+@media (max-width: 50rem), (max-height: 44rem) {
+  .review header:has(.comparison) {
+    padding: 0.4rem 0;
+    font-size: 0.84rem;
+    max-height: 52dvh;
+    overflow: auto;
+  }
+  .review header:has(.comparison) .controls {
+    gap: 0.35rem;
+  }
+  .review header:has(.comparison) :is(button, select) {
+    padding: 0.35rem;
+    max-width: 100%;
+  }
+  .review header .comparison select {
+    max-width: min(57vw, 20rem);
+  }
+}
 @media (max-width: 50rem) {
   .review .columns {
     display: block;
