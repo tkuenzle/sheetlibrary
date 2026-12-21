@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { writeChord, type Line } from "chordsheet";
+import { time } from "./review-player";
 import {
   passageRows,
   sameWords,
@@ -13,11 +14,6 @@ function title({ sung, index }: Passage, length: number) {
   if (!index) return "Intro";
   if (index === length) return "Outro";
   return `Break after sung line ${String(index)}`;
-}
-
-function time(seconds: number) {
-  const t = Math.floor(seconds);
-  return `${String(Math.floor(t / 60))}:${String(t % 60).padStart(2, "0")}`;
 }
 
 function Reading({ line }: { line: Line }) {

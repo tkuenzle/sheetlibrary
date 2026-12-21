@@ -24,6 +24,7 @@ import {
   type Cues,
 } from "./audio-model";
 import { ComparisonBar } from "./comparison";
+import { ReviewPlayer } from "./review-player";
 
 function toggle(list: number[], i: number) {
   return list.includes(i)
@@ -96,14 +97,15 @@ function Review({
       setTiming(false);
     }
   }
+  function playbackFailed() {
+    status("Could not play recording");
+  }
   function play([start, end]: [number, number | null], padding = 0.5) {
     const player = audio.current;
     if (!player) return;
     stop.current = end === null ? null : end + padding;
     player.currentTime = Math.max(0, start - padding);
-    void player.play().catch(() => {
-      status("Could not play recording");
-    });
+    void player.play().catch(playbackFailed);
   }
 
   useEffect(() => {
@@ -257,24 +259,8 @@ function Review({
             Mark reviewed
           </button>
         </div>
-        <div className="controls">
-          <audio
-            ref={audio}
-            controls
-            aria-label="Recording"
-            onPointerDown={() => {
-              stop.current = null;
-            }}
-            onTimeUpdate={(e) => {
-              if (
-                stop.current !== null &&
-                e.currentTarget.currentTime >= stop.current
-              ) {
-                e.currentTarget.pause();
-                stop.current = null;
-              }
-            }}
-          />
+        <div className="controls playback">
+          <ReviewPlayer audio={audio} stop={stop} failed={playbackFailed} />
           <select
             aria-label="Speed"
             onChange={(e) => {

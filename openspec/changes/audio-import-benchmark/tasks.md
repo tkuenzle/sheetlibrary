@@ -35,3 +35,4 @@
 - [x] 5.1 Find disagreements in saved complete imports. Test repeated lines, placement and instrumental gaps.
 - [x] 5.2 Save second reviews separately. Verify that the first review and run stay unchanged.
 - [x] 5.3 Check replay with context, reveal, navigation, edits and uncertainty marks in the browser. Document the command.
+- [x] 5.4 Keep the full recording reachable on a narrow screen. Check seeking across a passage boundary during replay.

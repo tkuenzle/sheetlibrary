@@ -18,7 +18,11 @@ The reviewer SHALL be able to start from a copy of a printed sheet, transpose it
 - **THEN** the next section contains the same chords in order, without lyrics, and the verse stays intact
 
 ### Requirement: Review by ear
-The reviewer SHALL be able to replay a line at normal or reduced speed, add, remove, change and move chords, and mark uncertain passages without entering timestamps. The review SHALL hide model confidence and highlights.
+The reviewer SHALL be able to jump anywhere in the recording, replay a line at normal or reduced speed, add, remove, change and move chords, and mark uncertain passages without entering timestamps. The review SHALL hide model confidence and highlights.
+
+#### Scenario: Jump out of a replay
+- **WHEN** the reviewer jumps elsewhere in the song while replaying a passage
+- **THEN** playback continues from the chosen point without stopping at the old passage boundary
 
 #### Scenario: Correct a change within a word
 - **WHEN** the reviewer replays a line slowly, changes G to G7, moves it to the next syllable and marks the following line unsure

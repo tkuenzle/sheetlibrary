@@ -176,6 +176,37 @@ try {
   ).toBeLessThan(9);
   await page.getByText("Reveal import").click();
   await expect(readings).toHaveText(["G7", "A"]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const timeline = page.getByRole("slider", { name: "Song position" });
+  await expect(timeline).toBeVisible();
+  const track = await timeline.boundingBox();
+  if (!track) throw new Error("Missing mobile timeline");
+  expect(track.width).toBeGreaterThan(350);
+  await timeline.click({
+    position: { x: track.width * 0.75, y: track.height / 2 },
+  });
+  const jumped = await player.evaluate(
+    (a) => (a as HTMLAudioElement).currentTime,
+  );
+  expect(jumped).toBeGreaterThan(14);
+  await expect
+    .poll(() => player.evaluate((a) => (a as HTMLAudioElement).currentTime))
+    .toBeGreaterThan(jumped + 0.3);
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  const paused = await player.evaluate(
+    (a) => (a as HTMLAudioElement).currentTime,
+  );
+  await page.getByLabel("Back 5 seconds").click();
+  expect(
+    await player.evaluate((a) => (a as HTMLAudioElement).currentTime),
+  ).toBeCloseTo(paused - 5, 1);
+  await page.getByLabel("Forward 5 seconds").click();
+  expect(
+    await player.evaluate((a) => (a as HTMLAudioElement).currentTime),
+  ).toBeCloseTo(paused, 1);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(player).toBeVisible();
+  await expect(timeline).toBeHidden();
   await page.getByLabel("Include bass").uncheck();
   await expect(page.getByLabel("Disagreement").locator("option")).toHaveCount(
     1,

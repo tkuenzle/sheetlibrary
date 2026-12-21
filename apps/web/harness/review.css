@@ -44,6 +44,49 @@
   min-width: 12rem;
   height: 2.6rem;
 }
+.review-player {
+  display: none;
+}
+/* Native audio controls can drop the timeline when the row gets narrow. */
+@media (max-width: 40rem) {
+  .review audio {
+    display: none;
+  }
+  .review .playback {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: Canvas;
+    padding-bottom: 0.25rem;
+  }
+  .review-player {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .review-player .primary {
+    min-width: 4.5rem;
+  }
+  .review-player input {
+    order: -1;
+    width: 100%;
+    height: 2rem;
+    margin: 0;
+    accent-color: var(--accent);
+    touch-action: pan-y;
+  }
+  .review-player button {
+    min-height: 2.5rem;
+    min-width: 2.75rem;
+  }
+  .review-player span {
+    margin-left: auto;
+    font-size: 0.85rem;
+  }
+}
 .review .columns {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(20rem, 1fr);

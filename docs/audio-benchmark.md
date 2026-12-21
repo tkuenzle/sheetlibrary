@@ -28,7 +28,7 @@ pnpm --filter web audio-benchmark compare ../sheetlibrary-dataset 2026-12-21T07-
 
 The page uses the successful complete imports and their saved line times. It makes no calls to Modal. Each stop is a sung line or instrumental passage where a chord or its position differs from the first review. Uncheck **Include bass & extension differences** to skip passages that agree under simplified scoring.
 
-1. Pick a disagreement. **Replay with context** includes two seconds on either side where available. Timing is approximate, especially for instrumental breaks. Seek manually if needed.
+1. Pick a disagreement. **Replay with context** includes two seconds on either side where available. Timing is approximate, especially for instrumental breaks. On a phone, drag the timeline or skip five seconds in either direction to leave the replay and listen freely.
 2. Decide what you would play. **Reveal import** shows the imported chords before their letters. Moving on hides the import again.
 3. Correct the highlighted passage in the editor, mark it **Unsure** or leave it unchanged. **Add instrumental** starts an absent passage with a single editable chord. Save a draft after structural changes. Changing sung words or their order disables automatic line selection because the run uses the original lyrics.
 4. **Save draft** and **Mark reviewed** write only to `audio/comparisons/<run ID>/<sheet ID>.json` in the private checkout. Reopen the same run to continue. The list always compares the two original sheets. Inspect the second copy before using any corrections in the benchmark. Neither the first reference nor historical scores change.
