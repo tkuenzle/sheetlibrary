@@ -229,6 +229,25 @@ try {
   expect(ref.unsure).toEqual([0]);
   expect(ref.omit).toEqual([3]);
   expect(generations).toBe(2);
+
+  // Neither reading includes an intro. It must still be possible to add one.
+  ref.sheet.sections.shift();
+  ref.unsure = [0];
+  ref.omit = [2];
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByText("Add intro").click();
+  await expect(page.locator(".chord-label")).toHaveCount(4);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.getByText("Save draft").click();
+  await expect(page.getByRole("status")).toHaveText("Draft saved");
+  await page.reload();
+  await expect(page.locator(".chord-label").first()).toHaveText("C");
+  await expect(page.getByLabel("Play line 2")).toBeVisible();
+  expect(ref.sheet.sections[0]?.lines[0]?.text).toBe("");
+  expect(ref.unsure).toEqual([1]);
+  expect(ref.omit).toEqual([3]);
 } finally {
   await browser.close();
 }

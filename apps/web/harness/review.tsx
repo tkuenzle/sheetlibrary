@@ -49,6 +49,7 @@ function Review({
   const [message, status] = useState(initial.reviewed ? "Reviewed" : "Draft");
   const [busy, setBusy] = useState(false);
   const editor = useRef<SheetEditorHandle>(null);
+  const showIntro = useRef(false);
   const audio = useRef<HTMLAudioElement>(null);
   const key = songKey(ref.sheet);
   const keys = keysToMoveTo(key?.minor ?? false).flat();
@@ -221,6 +222,7 @@ function Review({
       .slice(0, after + 1)
       .reduce((n, s) => n + s.lines.length, 0);
     sections.splice(after + 1, 0, copy);
+    showIntro.current = mode === "intro";
     for (const field of ["omit", "unsure"] as const) {
       next[field] = next[field].map((n) =>
         n >= start ? n + copy.lines.length : n,
@@ -294,16 +296,14 @@ function Review({
               ))}
             </select>
           </label>
-          {!comparison && (
-            <button
-              disabled={busy}
-              onClick={() => {
-                insert(-1, "intro");
-              }}
-            >
-              Add intro
-            </button>
-          )}
+          <button
+            disabled={busy}
+            onClick={() => {
+              insert(-1, "intro");
+            }}
+          >
+            Add intro
+          </button>
         </div>
         {comparison && (
           <div inert={busy}>
@@ -311,6 +311,7 @@ function Review({
               comparison={comparison}
               draft={ref}
               version={version}
+              showIntro={showIntro}
               play={(cue) => {
                 play(cue, 2);
               }}

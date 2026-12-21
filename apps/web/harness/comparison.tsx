@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type RefObject } from "react";
 import { writeChord, type Line } from "chordsheet";
 import { time } from "./review-player";
 import {
@@ -36,6 +36,7 @@ export function ComparisonBar({
   comparison,
   draft,
   version,
+  showIntro,
   play,
   pause,
   mark,
@@ -44,6 +45,7 @@ export function ComparisonBar({
   comparison: Comparison;
   draft: Reference;
   version: number;
+  showIntro: RefObject<boolean>;
   play: (cue: [number, number | null]) => void;
   pause: () => void;
   mark: (lines: number[], unsure: boolean) => void;
@@ -83,8 +85,13 @@ export function ComparisonBar({
   );
 
   useEffect(() => {
-    if (start === undefined || end === undefined) return;
     const frame = requestAnimationFrame(() => {
+      if (showIntro.current) {
+        showIntro.current = false;
+        window.scrollTo(0, 0);
+        return;
+      }
+      if (start === undefined || end === undefined) return;
       const lines = document.querySelectorAll(".ProseMirror .line");
       const target = lines[start] ?? lines[start - 1];
       if (!target) return;
@@ -98,7 +105,7 @@ export function ComparisonBar({
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [start, end, version, current, revealed]);
+  }, [start, end, version, current, revealed, showIntro]);
 
   return (
     <div className="comparison">
@@ -185,7 +192,7 @@ export function ComparisonBar({
                 />{" "}
                 Unsure about passage
               </label>
-            ) : (
+            ) : current.index > 0 ? (
               <button
                 onClick={() => {
                   insert(current);
@@ -193,7 +200,7 @@ export function ComparisonBar({
               >
                 Add instrumental
               </button>
-            )}
+            ) : null}
           </div>
           <div className="readings">
             <strong>First review</strong>

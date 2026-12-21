@@ -35,6 +35,10 @@ The reviewer SHALL be able to jump between disagreements and replay each passage
 - **WHEN** the reviewer replays the second occurrence, reveals the import, corrects a chord and goes to the next disagreement
 - **THEN** the next import is hidden and saving keeps the correction in a separate copy
 
+#### Scenario: Both sheets leave out the intro
+- **WHEN** the reviewer adds an intro during the second review
+- **THEN** an editable instrumental section appears before the first line even if the intro was absent from the disagreements
+
 ### Requirement: Two lyric inputs from one review
 The test set SHALL derive complete lyrics from the reviewed sheet and allow selected occurrences of repeated lines or sections to be left out of a separate input. Each retained line SHALL refer to its original occurrence in the same reference.
 
