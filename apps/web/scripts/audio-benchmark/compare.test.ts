@@ -13,14 +13,31 @@ const sheet = (text: string) => readPhotoAnswer(text).content;
 
 it("finds a moved chord on a repeated line and separates chord details", () => {
   const result = compare(
-    sheet("[F#]Sing\n[F#]Sing\n[Dm7]Now"),
-    sheet("[Gb]Sing\nS[Gb]ing\n[Dm]Now"),
+    sheet("[F#]Sing\n[C]Sing\n[Dm7]Now"),
+    sheet("[Gb]Sing\nS[C]ing\n[Dm]Now"),
     { 0: [1, 3], 1: [5, 7], 2: [8, 10] },
   );
   expect(result.passages).toMatchObject([
     { sung: true, index: 1, cue: [5, 7], detailOnly: false },
     { sung: true, index: 2, cue: [8, 10], detailOnly: true },
   ]);
+});
+it("skips repeated symbols on sung lines and across instrumental rows", () => {
+  const a = sheet("[D][D]\n[A]\n[A]Sing\n[A]Again");
+  const b = sheet("[D][A][A]\n[A]Sing\nAgain");
+  expect(compare(a, b, {}).passages).toEqual([]);
+  const c = sheet("[D][A]\nSing\n[A]Again");
+  expect(compare(a, c, {}).passages.map((p) => p.index)).toEqual([0, 1]);
+});
+it("compares changes under each rule and displays the original notation", () => {
+  const { passages } = compare(
+    sheet("[D]Sing [D7]it"),
+    sheet("[D]Si[D]ng it"),
+    {},
+  );
+  expect(passages).toHaveLength(1);
+  expect(passages[0]?.detailOnly).toBe(true);
+  expect(passages[0]?.imported.chords).toHaveLength(2);
 });
 
 it("finds instrumental gaps in order and follows rows after insertions", () => {

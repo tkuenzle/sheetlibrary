@@ -26,7 +26,7 @@ After a run, open a second review with one or more saved run IDs:
 pnpm --filter web audio-benchmark compare ../sheetlibrary-dataset 2026-12-21T07-20-35.297Z 2026-12-20T09-27-52.297Z
 ```
 
-The page uses the successful complete imports and their saved line times. It makes no calls to Modal. Each stop is a sung line or instrumental passage where a chord or its position differs from the first review. Uncheck **Include bass & extension differences** to skip passages that agree under simplified scoring.
+The page uses the successful complete imports and their saved line times. It makes no calls to Modal. Each stop is a sung line or instrumental passage where a chord change or its position differs from the first review. It skips differences in how often a held chord is written. When you reveal an import, both sheets show all the symbols as written. Uncheck **Include bass & extension differences** to skip passages that agree under simplified scoring.
 
 1. Pick a disagreement. **Replay with context** includes two seconds on either side where available. Timing is approximate, especially for instrumental breaks. On a phone, drag the timeline or skip five seconds in either direction to leave the replay and listen freely.
 2. Decide what you would play. **Reveal import** shows the imported chords before their letters. Moving on hides the import again.
@@ -61,10 +61,11 @@ Rescoring uses the saved inputs, answers and threshold with the current scoring 
 Compare the same recording in its reviewed key. Count changes in playing order, including instrumental chords in the gap where they occur. Skip unsure passages on both sides and report the two skipped counts. The missing-repeat comparison uses just the retained sung lines on both sides. An omitted chorus costs nothing; a misplaced chord in the next verse still counts.
 
 - **Exact** matches root, suffix and bass by pitch and canonical spelling. F# and Gb agree. **Simplified** drops bass and extensions. G7 matches G, Am7 matches Am, and Bm7b5 matches Bdim. Major, minor, diminished, augmented and suspended forms stay distinct.
+- **Held chords** count once within a section, including across line breaks. D D A and D A A both give D A. Keep the first position for each change. A D that opens a verse still counts after an intro ending on D. Start again after a gap in the judged lines. D followed by D7 counts twice under exact scoring and once under simplified scoring. `repeatedReference` and `repeatedImported` count ignored copies separately from unsure passages.
 - **Edits per 100** = 100 × (wrong + missing + extra) / judged reference chords. Lower is better. Match in order with the fewest edits. Prefer the same position when two alignments cost the same. Each chord can match once.
 - **Placement** uses correctly recognized sung changes only. Exact means the reviewed letter. Within one includes the same syllable and its neighbors, using Swiss German syllable breaks. There are no time labels to enter.
 - **Combined** counts a hit for a matching chord at the reviewed letter. Precision divides hits by imported sung changes, recall by reference sung changes. F1 is twice the hits divided by the sum of both counts. With two correct names, one a syllable late, and one extra, exact placement is 1/2, within one is 2/2, precision is 1/3, recall is 1/2 and F1 is 40%.
-- **Review effort** divides all highlighted chords by all imported chords, including unsure passages. **Error recall** divides highlighted wrong or extra chords by all wrong or extra chords. Report the error rate separately among judged marked and unmarked chords. If five highlights among 20 chords catch three of four errors, effort is 25%, recall is 75%, and the two error rates are 3/5 and 1/15. Missing changes have no highlight. Misplaced chords count under placement.
+- **Review effort** divides all highlighted chords by all imported chords, including repeated symbols and unsure passages. **Error recall** divides highlighted wrong or extra chords by all wrong or extra chords. Report the error rate separately among judged marked and unmarked chords. If five highlights among 20 chords catch three of four errors, effort is 25%, recall is 75%, and the two error rates are 3/5 and 1/15. Missing changes have no highlight. Misplaced chords count under placement.
 - **Alternatives** use wrong names paired to a reference change. Available means either other guess matches. Offered means the chord is also highlighted. Two correct alternatives with only one shown give 100% available and 50% offered. This measures a name correction; a misplaced chord still needs moving.
 - **Budgets** use the lowest chosen likelihoods across a set and variant. Compare against the app threshold separately. Keep ties together, staying under or at the budget. Five budgets from 10% through 30% reuse the same guesses.
 
@@ -105,3 +106,14 @@ Seven new imports and the three pilot imports used the same pipeline and thresho
 The two zeroes reflect a one-semitone difference across each recording. In a separate check, moving just those two references up one semitone raised pooled F1 to 65.0% simplified and 52.4% exact. The baseline keeps the reviewed keys. The app highlighted 89 of 325 imported chords and caught 51 of 126 wrong or extra chords under the simplified rule.
 
 Four recordings had omissions. On the same 144 judged sung changes, simplified F1 fell from 47.3% to 34.6% with shorter lyrics. Both inputs yielded 62 correct placements, while the number of imported changes rose from 118 to 214. Exact F1 fell from 38.2% to 27.4%.
+
+## Second review and scoring version 3, 2026-12-21
+
+All ten inputs still matched after the second review. We reused the saved answers and kept the first scores. These figures isolate the effect of counting held chords once, using the same six revised references and complete lyrics in both rows.
+
+| Scoring   | Simplified instrumental edits | Simplified sung F1 | Exact sung F1 |
+| --------- | ----------------------------: | -----------------: | ------------: |
+| Version 2 |                            65 |              49.5% |         37.6% |
+| Version 3 |                            47 |              50.3% |         38.2% |
+
+Version 3 ignored eight repeated symbols in the references and 26 in the imports. Of those 26, 25 were instrumental. All 89 highlights still counted toward review effort. Across the four songs with omissions, simplified F1 on retained lines fell from 48.2% to 35.2% with shorter lyrics.

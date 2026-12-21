@@ -27,6 +27,16 @@ Both scores SHALL accept equivalent note spellings and chord aliases. The exact 
 ### Requirement: Chord changes in playing order
 For each score the benchmark SHALL match changes one to one in order, including instrumental passages. It SHALL measure recognition independently of syllable placement and count wrong, missing and extra chords separately.
 
+Within a sung or instrumental section, scoring and the review comparison SHALL count consecutive copies of the same chord once on each side. Use the first position and apply each score's chord rule. Count every highlight toward review effort.
+
+#### Scenario: The same accompaniment written two ways
+- **WHEN** the sheet has D D A and the import has D A A in one instrumental
+- **THEN** both have two changes in order and the comparison skips the passage
+
+#### Scenario: A chord continues across lines and sections
+- **WHEN** D ends the intro, starts the verse and appears again on its second line without a chord change
+- **THEN** the intro D and verse D both count, and the second line adds no change
+
 #### Scenario: A missing change
 - **WHEN** the reference has C, G, Am, F and the import gives C, Am, F
 - **THEN** three changes match and one is missing

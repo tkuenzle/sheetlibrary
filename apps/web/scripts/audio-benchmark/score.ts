@@ -70,7 +70,7 @@ export function score(
 ) {
   const { answer, syllables } = job;
   const { content } = readRecording(answer, threshold);
-  const { pairs, skipped } = match(
+  const { pairs, skipped, repeated } = match(
     ref,
     content,
     rule,
@@ -104,6 +104,8 @@ export function score(
       ...placement(pairs),
       skippedReference: skipped.want,
       skippedImported: skipped.got,
+      repeatedReference: repeated.want,
+      repeatedImported: repeated.got,
     },
     predictions,
   };

@@ -6,7 +6,7 @@ import { budgets, highlights, score, type Prediction } from "./score";
 function example() {
   const ref = seed(
     "abcdefghijkl",
-    readPhotoAnswer("[G]Sing [G]it\n[G]Too").content,
+    readPhotoAnswer("[G]Sing [A]it\n[G]Too").content,
     "tuning",
   );
   ref.unsure = [1];
@@ -18,12 +18,12 @@ function example() {
       cues: {},
       syllables: [[0, 5], [0]],
       answer: {
-        text: "[D]Sing [D]it\n[D]Too",
+        text: "[D]Sing [E]it\n[D]Too",
         key: { tonic: "C", minor: false },
         escapes: {},
-        guesses: [0.4, 0.62, 0.2].map((p) => [
-          ["D", p],
-          ["G", 0.2],
+        guesses: [0.4, 0.62, 0.2].map((p, i) => [
+          [i === 1 ? "E" : "D", p],
+          [i === 1 ? "A" : "G", 0.2],
           ["C", 0.1],
         ]),
       },
@@ -32,6 +32,58 @@ function example() {
     0.62,
   );
 }
+it("charges repeated highlights to effort and keeps the next change's alternatives", () => {
+  const ref = seed(
+    "abcdefghijkl",
+    readPhotoAnswer("[D]Sing [G]it").content,
+    "tuning",
+  );
+  const { counts, predictions } = score(
+    ref,
+    "complete",
+    {
+      seconds: 1,
+      cues: {},
+      syllables: [[0, 5]],
+      answer: {
+        text: "[D]Si[D]ng [A]it",
+        key: { tonic: "D", minor: false },
+        escapes: {},
+        guesses: [
+          [
+            ["D", 0.8],
+            ["C", 0.1],
+            ["G", 0.05],
+          ],
+          [
+            ["D", 0.3],
+            ["A", 0.2],
+            ["C", 0.1],
+          ],
+          [
+            ["A", 0.4],
+            ["G", 0.3],
+            ["C", 0.1],
+          ],
+        ],
+      },
+    },
+    "exact",
+    0.62,
+  );
+  expect(counts).toMatchObject({
+    wrong: 1,
+    extra: 0,
+    repeatedImported: 1,
+    importedSung: 2,
+  });
+  expect(predictions.map((p) => p.error)).toEqual([false, null, true]);
+  expect(highlights(predictions, counts.wrong)).toMatchObject({
+    effort: 2 / 3,
+    errorAmongMarked: 1,
+    offered: 1,
+  });
+});
 it("checks guesses before and after the app threshold, including equality", () => {
   const { counts, predictions } = example();
   expect(counts).toMatchObject({

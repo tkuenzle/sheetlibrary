@@ -16,13 +16,104 @@ function sheet(...lines: Line[]): ChordSheet {
 it.each([
   ["CGAF", "CAF", 3, 0, 0, 1],
   ["CGF", "CDFA", 2, 1, 1, 0],
-  ["CC", "C", 1, 0, 0, 1],
+  ["CC", "C", 1, 0, 0, 0],
+  ["CAC", "CA", 2, 0, 0, 1],
 ] as const)("aligns %s with %s", (a, b, right, wrong, extra, missing) => {
   const ref = seed("abcdefghijkl", sheet(line(a)), "tuning");
   const { pairs } = match(ref, sheet(line(b)), "exact", "complete", [
     [0, 5, 8],
   ]);
   expect(edits(pairs)).toEqual({ right, wrong, extra, missing });
+});
+it("counts the first chord in a run and keeps its placement and guess index", () => {
+  const ref = seed("abcdefghijkl", sheet(line("D"), line("DA")), "tuning");
+  const got = sheet(line("DD"), line("DAA"));
+  const { pairs, repeated } = match(ref, got, "exact", "complete", [[0], [0]]);
+  expect(repeated).toEqual({ want: 1, got: 3 });
+  expect(pairs.map((p) => p.got?.index)).toEqual([0, 3]);
+  expect(placement(pairs)).toMatchObject({
+    referenceSung: 2,
+    importedSung: 2,
+    hits: 2,
+  });
+  const early = match(
+    seed(
+      "abcdefghijkl",
+      sheet({ text: "Sing it now", chords: [{ root: "D", at: 1 }] }),
+      "tuning",
+    ),
+    sheet(line("DD")),
+    "exact",
+    "complete",
+    [[0]],
+  );
+  expect(placement(early.pairs).hits).toBe(0);
+});
+it("keeps section openings and switches between singing and playing", () => {
+  const ref = seed(
+    "abcdefghijkl",
+    sheet(line("DD", ""), line("A", ""), line("A")),
+    "tuning",
+  );
+  ref.sheet.sections.push({ lines: [line("A")] });
+  const got = sheet(line("DAA", ""), line("A"), line("A"));
+  const result = match(ref, got, "simplified", "complete", [[0], [0]]);
+  expect(edits(result.pairs)).toEqual({
+    right: 4,
+    wrong: 0,
+    missing: 0,
+    extra: 0,
+  });
+  expect(result.repeated).toEqual({ want: 1, got: 1 });
+  const missing = match(
+    ref,
+    sheet(line("DA", ""), line(""), line("A")),
+    "exact",
+    "complete",
+    [[0], [0]],
+  );
+  expect(edits(missing.pairs).missing).toBe(1);
+});
+it("applies the chord rule before checking for repeats", () => {
+  const ref = seed("abcdefghijkl", sheet(line("D")), "tuning");
+  const got = sheet({
+    text: "Sing it now",
+    chords: [
+      { root: "D", at: 0 },
+      { root: "D", suffix: "7", at: 1 },
+      { root: "D", bass: "A", at: 2 },
+      { root: "D", suffix: "sus4", at: 3 },
+    ],
+  });
+  expect(edits(match(ref, got, "exact", "complete", [[0]]).pairs).extra).toBe(
+    3,
+  );
+  expect(
+    edits(match(ref, got, "simplified", "complete", [[0]]).pairs).extra,
+  ).toBe(1);
+});
+it("restarts after skipped or omitted lines without counting skipped repeats twice", () => {
+  const full = sheet(line("A"), line("AA"), line("A"));
+  const ref = seed("abcdefghijkl", full, "tuning");
+  ref.unsure = [1];
+  const result = match(ref, full, "exact", "complete", [[0], [0], [0]]);
+  expect(result.skipped).toEqual({ want: 2, got: 2 });
+  expect(result.repeated).toEqual({ want: 0, got: 0 });
+  expect(placement(result.pairs).hits).toBe(2);
+  ref.unsure = [];
+  ref.omit = [1];
+  for (const variant of ["complete", "missing"] as const) {
+    const shorter = variant === "missing";
+    const retained = match(
+      ref,
+      shorter ? sheet(line("A"), line("A")) : full,
+      "exact",
+      variant,
+      shorter ? [[0], [0]] : [[0], [0], [0]],
+      true,
+    );
+    expect(placement(retained.pairs).hits).toBe(2);
+  }
 });
 it("keeps the outro separate from the intro and skips both sides of unsure lines", () => {
   const ref = seed(

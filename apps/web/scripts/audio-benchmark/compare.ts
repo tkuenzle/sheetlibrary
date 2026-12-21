@@ -10,16 +10,18 @@ import {
   type Passage,
   type Reference,
 } from "../../harness/audio-model";
-import { symbol, type Rule } from "./chords";
+import { repeats, symbol, type Rule } from "./chords";
 import { read, song, write } from "./dataset";
 import { saved } from "./run";
 
 // Group instrumental rows by the sung lines on either side. An empty gap
 // still matters when just one sheet includes an intro, break or outro.
-function split(sheet: ChordSheet) {
+function split(sheet: ChordSheet, repeated?: Set<number>) {
   const sung: Line[] = [];
   const gaps: Line[] = [{ text: "", chords: [] }];
-  for (const { text, chords } of linesOf(sheet)) {
+  let index = 0;
+  for (const { text, chords: all } of linesOf(sheet)) {
+    const chords = repeated ? all.filter(() => !repeated.has(index++)) : all;
     const trimmed = text.trim();
     if (!trimmed) {
       const gap = gaps[sung.length];
@@ -67,9 +69,22 @@ export function compare(
   sheet: ChordSheet,
   content: ChordSheet,
   cues: Cues,
+  unsure: number[] = [],
 ): Comparison {
   const a = split(sheet);
   const b = split(content);
+  function agreements(rule: Rule) {
+    const held = repeats(sheet, content, rule, undefined, new Set(unsure));
+    const want = split(sheet, held.want);
+    const got = split(content, held.got);
+    return (sung: boolean, index: number) => {
+      const left = (sung ? want.sung : want.gaps)[index];
+      const right = (sung ? got.sung : got.gaps)[index];
+      return !!left && !!right && same(left, right, rule);
+    };
+  }
+  const exact = agreements("exact");
+  const simplified = agreements("simplified");
   const words = a.sung.map((l) => l.text);
   const passages: Passage[] = [];
   if (words.length !== b.sung.length) throw new Error("Different line counts");
@@ -79,13 +94,13 @@ export function compare(
       const imported = (sung ? b.sung : b.gaps)[index];
       if (!original || !imported) continue;
       if (original.text !== imported.text) throw new Error("Different lyrics");
-      if (same(original, imported, "exact")) continue;
+      if (exact(sung, index)) continue;
       passages.push({
         index,
         sung,
         original,
         imported,
-        detailOnly: same(original, imported, "simplified"),
+        detailOnly: simplified(sung, index),
         cue: sung ? cues[index] : gapCue(cues, index, words.length),
       });
     }
@@ -101,7 +116,7 @@ export function comparisons(root: string, date: string) {
     const { mp3 } = song(root, ref.id);
     const file = join(directory, `${ref.id}.json`);
     const { content } = readRecording(job.answer, run.threshold);
-    const comparison = compare(ref.sheet, content, job.cues);
+    const comparison = compare(ref.sheet, content, job.cues, ref.unsure);
     return [
       {
         mp3,

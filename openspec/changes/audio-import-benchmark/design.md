@@ -30,6 +30,8 @@ Use the sheet parser's canonical suffix and compare pitches by sound. For the si
 
 Use the supplied line order to identify sung locations and the gap between lines to identify each instrumental passage. Match instrumental chords in order within their gap. Remove unsure ranges on both sides before matching. For the repeat comparison, restrict both runs and the reference to the same retained sung occurrences.
 
+Keep the first occurrence of a held chord when scoring each sheet. Start again at a section boundary, a switch between singing and playing, or a gap in the judged lines. Keep original indices so each change still points to its own guesses. The comparison uses the same rule to choose passages and shows both sheets as written.
+
 Compare the reviewed letter position with the imported one for exact placement. Count neighboring syllables with the service's Swiss German syllable rules, independent of predicted word times. For combined F1, match equal symbols at the same sung position one to one. Pool counts before computing overall rates. Show an unavailable rate when its denominator is zero.
 
 ### Compare highlights without rerunning the models

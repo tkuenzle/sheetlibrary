@@ -37,3 +37,8 @@
 - [x] 5.3 Check replay with context, reveal, navigation, edits and uncertainty marks in the browser. Document the command.
 - [x] 5.4 Keep the full recording reachable on a narrow screen. Check seeking across a passage boundary during replay.
 - [x] 5.5 Restore Add intro during comparison. Check that the intro saves and existing line marks stay with their lyrics.
+
+## 6. Repeated chords
+
+- [x] 6.1 Count held chords once in scores and comparison. Test both rules, section starts, placement, skipped lines and review effort.
+- [x] 6.2 Restore the omitted occurrences, check the six second reviews against the saved inputs and record version 3 scores offline.

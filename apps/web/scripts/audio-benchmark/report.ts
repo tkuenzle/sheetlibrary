@@ -12,7 +12,8 @@ import {
 
 // Bump when the same saved answers can earn different scores.
 // Version 2 stops sung matches from crossing a reviewed instrumental.
-export const scoringVersion = 2;
+// Version 3 counts a held chord once within a section on each side.
+export const scoringVersion = 3;
 
 function pool(scores: Score[]) {
   const first = scores[0];

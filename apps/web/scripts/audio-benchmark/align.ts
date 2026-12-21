@@ -5,7 +5,7 @@ import {
   type Reference,
   type Variant,
 } from "../../harness/audio-model";
-import { type Rule, symbol } from "./chords";
+import { repeats, type Rule, symbol } from "./chords";
 
 export interface Change {
   name: string;
@@ -105,6 +105,14 @@ export function match(
   const skipped = { want: 0, got: 0 };
   const unsure = new Set(ref.unsure);
   const omitted = new Set(ref.omit);
+  const held = repeats(
+    ref.sheet,
+    sheet,
+    rule,
+    variant === "missing" ? omitted : undefined,
+    retainedOnly ? new Set([...unsure, ...omitted]) : unsure,
+  );
+  const repeated = { want: 0, got: 0 };
   const gaps = new Set<number>();
   // A sung match must never jump over a reviewed instrumental. Use the
   // same boundaries even when the import failed to find the break.
@@ -146,6 +154,10 @@ export function match(
       const base = positions.get(n ?? -1) ?? 0;
       const left = line.text.length - line.text.trimStart().length;
       for (const [j, chord] of line.chords.entries()) {
+        if (held[side].has(first + j)) {
+          repeated[side]++;
+          continue;
+        }
         const at = isSung ? Math.max(0, chord.at - left) : group[side].length;
         const slot =
           at >= text.length
@@ -171,7 +183,7 @@ export function match(
   const pairs = Array.from(groups.values()).flatMap(({ want, got }) =>
     align(want, got),
   );
-  return { pairs, skipped };
+  return { pairs, skipped, repeated };
 }
 
 export function edits(pairs: Pair[]) {
