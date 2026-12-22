@@ -44,7 +44,7 @@
     "fontkit": "^2.0.4",
     "sharp": "0.35.5",
     "typescript": "~6.0.3",
-    "vite": "^8.3.4",
+    "vite": "^8.3.7",
     "vitest": "^5.0.5",
     "wawoff2": "^2.0.1",
     "wrangler": "^4.151.1"
