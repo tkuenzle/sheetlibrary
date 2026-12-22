@@ -21,7 +21,7 @@
     "@anthropic-ai/sdk": "^1.4.0",
     "@better-auth/passkey": "^1.7.14",
     "@fontsource-variable/schibsted-grotesk": "5.3.0",
-    "better-auth": "^1.7.14",
+    "better-auth": "^1.7.16",
     "chord-editor": "workspace:*",
     "chordsheet": "workspace:*",
     "isbot": "^5.2.2",
