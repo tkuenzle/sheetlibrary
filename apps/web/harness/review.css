@@ -1,0 +1,179 @@
+.review {
+  max-width: 78rem;
+  margin: auto;
+  padding: 0 2vw 10rem;
+}
+.review header {
+  position: sticky;
+  top: 0;
+  background: Canvas;
+  color: CanvasText;
+  z-index: 5;
+  padding: 1rem 0;
+  border-bottom: 1px solid #8886;
+}
+.review .controls,
+.review .note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0.4rem 0;
+}
+.review header button,
+.review aside button,
+.review select {
+  background: Canvas;
+  color: CanvasText;
+  border: 1px solid #8888;
+  border-radius: 0.55rem;
+  padding: 0.45rem 0.7rem;
+  font: inherit;
+  cursor: pointer;
+}
+.review header .primary {
+  background: #17634c;
+  color: white;
+}
+.review [role="status"] {
+  margin-left: auto;
+  font-size: 0.9rem;
+}
+.review audio {
+  flex: 1;
+  min-width: 12rem;
+  height: 2.6rem;
+}
+.review-player {
+  display: none;
+}
+/* Native audio controls can drop the timeline when the row gets narrow. */
+@media (max-width: 40rem) {
+  .review audio {
+    display: none;
+  }
+  .review .playback {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: Canvas;
+    padding-bottom: 0.25rem;
+  }
+  .review-player {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .review-player .primary {
+    min-width: 4.5rem;
+  }
+  .review-player input {
+    order: -1;
+    width: 100%;
+    height: 2rem;
+    margin: 0;
+    accent-color: var(--accent);
+    touch-action: pan-y;
+  }
+  .review-player button {
+    min-height: 2.5rem;
+    min-width: 2.75rem;
+  }
+  .review-player span {
+    margin-left: auto;
+    font-size: 0.85rem;
+  }
+}
+.review .columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(20rem, 1fr);
+  gap: 3rem;
+}
+.review p {
+  margin: 1rem 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+.review aside {
+  font-size: 0.9rem;
+  padding-top: 1rem;
+}
+.review aside h2 {
+  font-size: 1.1rem;
+}
+.review aside section {
+  margin: 1.5rem 0;
+}
+.review aside strong {
+  flex: 1;
+}
+.review .note {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #8884;
+}
+.review .note span {
+  flex: 1;
+  min-width: 6rem;
+  overflow-wrap: anywhere;
+}
+.review .note input {
+  margin-right: 0.3rem;
+}
+.review button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.review .comparison {
+  border-top: 1px solid #8885;
+  margin-top: 0.7rem;
+  font-size: 0.9rem;
+}
+.comparison small {
+  color: var(--text-muted);
+}
+.comparison .readings {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 1rem;
+  padding: 0.55rem 0.75rem;
+  background: var(--surface-active);
+  border-radius: 0.6rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  max-height: 22dvh;
+  overflow: auto;
+}
+.comparison .readings b {
+  display: inline-block;
+  background: var(--accent-soft);
+  color: var(--on-accent-soft);
+  border-radius: 0.3rem;
+  padding: 0 0.3rem;
+  margin: 0 0.12rem;
+}
+@media (max-width: 50rem), (max-height: 44rem) {
+  .review header:has(.comparison) {
+    padding: 0.4rem 0;
+    font-size: 0.84rem;
+    max-height: 52dvh;
+    overflow: auto;
+  }
+  .review header:has(.comparison) .controls {
+    gap: 0.35rem;
+  }
+  .review header:has(.comparison) :is(button, select) {
+    padding: 0.35rem;
+    max-width: 100%;
+  }
+  .review header .comparison select {
+    max-width: min(57vw, 20rem);
+  }
+}
+@media (max-width: 50rem) {
+  .review .columns {
+    display: block;
+  }
+}

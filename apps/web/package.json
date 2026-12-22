@@ -13,6 +13,7 @@
     "e2e": "playwright test",
     "auth-migration": "node scripts/auth-migration.ts",
     "font-widths": "node scripts/font-widths.ts",
+    "audio-benchmark": "node scripts/audio-benchmark.ts",
     "photo-benchmark": "node scripts/photo-benchmark.ts",
     "photo-test-set": "node scripts/photo-test-set.ts"
   },
