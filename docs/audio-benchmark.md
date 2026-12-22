@@ -117,3 +117,18 @@ All ten inputs still matched after the second review. We reused the saved answer
 | Version 3 |                            47 |              50.3% |         38.2% |
 
 Version 3 ignored eight repeated symbols in the references and 26 in the imports. Of those 26, 25 were instrumental. All 89 highlights still counted toward review effort. Across the four songs with omissions, simplified F1 on retained lines fell from 48.2% to 35.2% with shorter lyrics.
+
+## Ten-song tuning baseline, 2026-12-22
+
+All ten references have had a second review. We scored 17 saved imports with version 3 at the app threshold of 0.62. All succeeded. The complete inputs gave these pooled results:
+
+| Chord rule | Right | Wrong | Missing | Extra | Sung F1 |
+| ---------- | ----: | ----: | ------: | ----: | ------: |
+| Simplified |   583 |    84 |     193 |    37 |   60.7% |
+| Exact      |   467 |   200 |     201 |    37 |   45.4% |
+
+Both scores skipped 29 reference symbols and one imported symbol across `9b8uaklHI0HX` and `DaYp6kvE9mGv`. Highlights covered 182 of 739 imported symbols (24.6%) and caught 53 of 121 wrong or extra simplified chords (43.8%).
+
+Seven recordings had omissions. On the same 263 retained sung changes, the complete inputs yielded 139 correctly placed simplified chords out of 231 imported changes. The shorter inputs yielded 128 out of 477. Simplified F1 fell from 56.3% to 34.6%. Exact F1 fell from 41.8% to 25.7%.
+
+The 17 jobs took 1,911 seconds of processing and 2,131 seconds elapsed in total. Estimated processing cost was $0.56. These recordings form the tuning set. Use fresh recordings to measure how well changes generalize.
