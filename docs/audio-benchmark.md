@@ -63,9 +63,10 @@ Rescoring uses the saved inputs, answers and threshold with the current scoring 
 Compare the same recording in its reviewed key. Count changes in playing order, including instrumental chords in the gap where they occur. Skip unsure passages on both sides and report the two skipped counts. The missing-repeat comparison uses just the retained sung lines on both sides. An omitted chorus costs nothing; a misplaced chord in the next verse still counts.
 
 - **Exact** matches root, suffix and bass by pitch and canonical spelling. F# and Gb agree. **Simplified** drops bass and extensions. G7 matches G, Am7 matches Am, and Bm7b5 matches Bdim. Major, minor, diminished, augmented and suspended forms stay distinct.
-- **Held chords** count once within a section, including across line breaks. D D A and D A A both give D A. Keep the first position for each change. A D that opens a verse still counts after an intro ending on D. Start again after a gap in the judged lines. D followed by D7 counts twice under exact scoring and once under simplified scoring. `repeatedReference` and `repeatedImported` count ignored copies separately from unsure passages.
+- **Held chords** count once, including across line breaks, instrumental breaks and sections. D D A and D A A both give D A. Keep the first position for each change. A D that opens a verse adds nothing after an intro ending on D, whether or not the import writes it again. Start again after a gap in the judged lines. The missing-repeat comparison skips instrumentals, so there each break is a gap. D followed by D7 counts twice under exact scoring and once under simplified scoring. `repeatedReference` and `repeatedImported` count ignored copies separately from unsure passages.
 - **Edits per 100** = 100 × (wrong + missing + extra) / judged reference chords. Lower is better. Match in order with the fewest edits. Prefer the same position when two alignments cost the same. Each chord can match once.
-- **Sung and instrumental changes** split `right`, `wrong`, `missing` and `extra` for each song and overall under both rules. For example, `missingSung` plus `missingInstrumental` equals `missing`. The split uses the same matches as the totals, so earlier scores and scoring version 3 stay unchanged.
+- **Sung and instrumental changes** split `right`, `wrong`, `missing` and `extra` for each song and overall under both rules. For example, `missingSung` plus `missingInstrumental` equals `missing`. The split uses the same matches as the totals. A matched change counts on the reference's side.
+- **Crossed** counts right changes that landed just across either end of an instrumental break. Only a run of equal chords touching the boundary on both sides can cross, and only when that leaves no more edits than before. A crossed change is recognized, never wrong, missing or extra. If the reference sings it, it counts under placement as neither exact nor within one. A crossed instrumental change has no placement score.
 - **Placement** uses correctly recognized sung changes only. Exact means the reviewed letter. Within one includes the same syllable and its neighbors, using Swiss German syllable breaks. There are no time labels to enter.
 - **Combined** counts a hit for a matching chord at the reviewed letter. Precision divides hits by imported sung changes, recall by reference sung changes. F1 is twice the hits divided by the sum of both counts. With two correct names, one a syllable late, and one extra, exact placement is 1/2, within one is 2/2, precision is 1/3, recall is 1/2 and F1 is 40%.
 - **Review effort** divides all highlighted chords by all imported chords, including repeated symbols and unsure passages. **Error recall** divides highlighted wrong or extra chords by all wrong or extra chords. Report the error rate separately among judged marked and unmarked chords. If five highlights among 20 chords catch three of four errors, effort is 25%, recall is 75%, and the two error rates are 3/5 and 1/15. Missing changes have no highlight. Misplaced chords count under placement.
@@ -240,3 +241,82 @@ Across the lines immediately before and after the six reviewed breaks, the impor
 The nine chords on one syllable of `bB0NKlzuY6tc` and the two stacks of four on `OjrfbVzess_1` disappeared. Each stack had included one match at the reviewed letter. Both songs gained an unreviewed one-chord outro. The misplaced passage on `UUQemVkVs0Ca` moved to the reviewed position. That leaves seven passages without a matching reference, up from six.
 
 These are tuning results. Separately, across the seven inputs with missing repeats, simplified extra instrumental changes rose from 42 to 168. Gaps in the supplied lyrics can cover singing when a repeat is missing (#205).
+
+## Scoring version 4 (#224), 2026-12-23
+
+We rescored the saved run `2026-12-23T11-04-06.243Z` offline with versions 3 and 4. The imports and references are the same, and the original files are unchanged. Version 4 counts a held chord once across breaks and sections, and matches changes that landed just across a break. On the ten complete inputs, edits per 100 fell from 22.3 to 18.8 under simplified scoring and from 39.2 to 36.1 under exact scoring.
+
+Simplified, complete lyrics:
+
+| Sheet          | Right     | Wrong   | Missing   | Extra   | Sung F1        | Crossed |
+| -------------- | --------- | ------- | --------- | ------- | -------------- | ------: |
+| `bB0NKlzuY6tc` | 106 → 106 | 0 → 0   | 15 → 11   | 3 → 1   | 79.2% → 80.4%  |       1 |
+| `UUQemVkVs0Ca` | 33 → 33   | 0 → 0   | 5 → 2     | 1 → 0   | 73.9% → 77.3%  |       2 |
+| `OjrfbVzess_1` | 143 → 143 | 1 → 1   | 51 → 47   | 1 → 0   | 58.3% → 59.2%  |       1 |
+| `rReT3wMydSmf` | 94 → 93   | 1 → 1   | 22 → 21   | 0 → 0   | 71.5% → 72.3%  |       1 |
+| `xD6UeVo6tHdp` | 13 → 13   | 0 → 0   | 1 → 0     | 1 → 0   | 95.2% → 100.0% |       0 |
+| `9b8uaklHI0HX` | 71 → 69   | 0 → 0   | 2 → 0     | 0 → 0   | 86.0% → 87.8%  |       0 |
+| `-8NEizVEEBgz` | 50 → 47   | 1 → 0   | 5 → 5     | 4 → 6   | 67.4% → 65.1%  |       0 |
+| `BPxmB7N6730z` | 76 → 75   | 10 → 10 | 25 → 22   | 4 → 3   | 64.3% → 65.5%  |       0 |
+| `DaYp6kvE9mGv` | 66 → 67   | 2 → 2   | 10 → 7    | 7 → 6   | 52.6% → 53.3%  |       1 |
+| `Rz8kumo1cC9R` | 44 → 47   | 5 → 2   | 8 → 2     | 7 → 6   | 51.5% → 53.2%  |       3 |
+| All            | 696 → 693 | 20 → 16 | 144 → 117 | 28 → 22 | 66.6% → 67.7%  |       9 |
+
+Exact, complete lyrics:
+
+| Sheet          | Right     | Wrong     | Missing   | Extra   | Sung F1        | Crossed |
+| -------------- | --------- | --------- | --------- | ------- | -------------- | ------: |
+| `bB0NKlzuY6tc` | 92 → 92   | 14 → 14   | 15 → 11   | 3 → 1   | 70.8% → 72.0%  |       1 |
+| `UUQemVkVs0Ca` | 28 → 28   | 5 → 5     | 5 → 2     | 1 → 0   | 69.6% → 72.7%  |       2 |
+| `OjrfbVzess_1` | 112 → 113 | 32 → 31   | 51 → 47   | 1 → 0   | 43.2% → 43.8%  |       1 |
+| `rReT3wMydSmf` | 59 → 59   | 36 → 35   | 30 → 29   | 0 → 0   | 40.6% → 41.1%  |       1 |
+| `xD6UeVo6tHdp` | 13 → 13   | 0 → 0     | 1 → 0     | 1 → 0   | 95.2% → 100.0% |       0 |
+| `9b8uaklHI0HX` | 71 → 69   | 0 → 0     | 2 → 0     | 0 → 0   | 86.0% → 87.8%  |       0 |
+| `-8NEizVEEBgz` | 40 → 37   | 11 → 10   | 5 → 5     | 5 → 7   | 48.8% → 45.8%  |       0 |
+| `BPxmB7N6730z` | 46 → 45   | 40 → 40   | 25 → 22   | 5 → 4   | 35.5% → 36.1%  |       0 |
+| `DaYp6kvE9mGv` | 53 → 54   | 15 → 15   | 10 → 7    | 7 → 6   | 38.2% → 38.7%  |       1 |
+| `Rz8kumo1cC9R` | 44 → 47   | 5 → 2     | 8 → 2     | 7 → 6   | 51.5% → 53.2%  |       3 |
+| All            | 558 → 557 | 158 → 152 | 152 → 125 | 30 → 24 | 51.3% → 52.0%  |       9 |
+
+Counting held chords once accounts for most of the change. It lowers the number of judged reference changes from 860 to 826 under simplified scoring, so compare the counts as well as the rates. On `-8NEizVEEBgz` it adds two extra changes. In two places the import leaves a held chord for a false one and then returns to it. The return now counts as extra too.
+
+We checked all nine crossings against both sheets. The same nine cross under both rules.
+
+| Sheet          | Changes                                    | Landed                          |
+| -------------- | ------------------------------------------ | ------------------------------- |
+| `bB0NKlzuY6tc` | Last change of line 24                     | At the start of the break       |
+| `UUQemVkVs0Ca` | Both intro changes                         | On the first syllable of line 1 |
+| `OjrfbVzess_1` | Last change of line 15                     | At the start of the break       |
+| `rReT3wMydSmf` | First change of line 1                     | At the end of the intro         |
+| `DaYp6kvE9mGv` | Last change of line 32                     | In an outro only the import has |
+| `Rz8kumo1cC9R` | Last change of line 7, first two of line 8 | In a break only the import has  |
+
+The crossings on `OjrfbVzess_1` and `rReT3wMydSmf` leave the number of simplified edits as it was. Each import had fewer chords in the passage than the reference, so a missing sung change became a missing instrumental one. Line 16 of `OjrfbVzess_1` opens on a chord held from the break and no longer has an error there.
+
+The seven inputs with missing repeats are separate. Gaps in the supplied lyrics can cover singing there (#205), so a crossing says less.
+
+Simplified, missing repeats:
+
+| Sheet          | Right     | Wrong   | Missing | Extra     | Sung F1       | Crossed |
+| -------------- | --------- | ------- | ------- | --------- | ------------- | ------: |
+| `OjrfbVzess_1` | 78 → 81   | 6 → 5   | 23 → 20 | 65 → 62   | 42.6% → 41.7% |       4 |
+| `rReT3wMydSmf` | 44 → 44   | 2 → 2   | 7 → 7   | 38 → 36   | 40.4% → 40.4% |       2 |
+| `9b8uaklHI0HX` | 38 → 37   | 0 → 0   | 18 → 16 | 33 → 33   | 70.1% → 71.1% |       1 |
+| `-8NEizVEEBgz` | 25 → 25   | 4 → 2   | 3 → 3   | 28 → 29   | 41.7% → 42.6% |       2 |
+| `BPxmB7N6730z` | 39 → 39   | 6 → 6   | 23 → 21 | 47 → 46   | 53.3% → 53.8% |       0 |
+| `DaYp6kvE9mGv` | 26 → 26   | 4 → 4   | 0 → 0   | 43 → 41   | 30.0% → 30.4% |       0 |
+| `Rz8kumo1cC9R` | 34 → 35   | 3 → 1   | 2 → 0   | 22 → 23   | 53.3% → 55.6% |       0 |
+| All            | 284 → 287 | 25 → 20 | 76 → 67 | 276 → 270 | 47.1% → 47.5% |       9 |
+
+Exact, missing repeats:
+
+| Sheet          | Right     | Wrong   | Missing | Extra     | Sung F1       | Crossed |
+| -------------- | --------- | ------- | ------- | --------- | ------------- | ------: |
+| `OjrfbVzess_1` | 62 → 62   | 22 → 22 | 23 → 22 | 65 → 64   | 31.2% → 30.2% |       0 |
+| `rReT3wMydSmf` | 27 → 27   | 27 → 27 | 7 → 7   | 30 → 28   | 21.6% → 21.6% |       2 |
+| `9b8uaklHI0HX` | 38 → 37   | 0 → 0   | 18 → 16 | 33 → 33   | 70.1% → 71.1% |       1 |
+| `-8NEizVEEBgz` | 20 → 20   | 9 → 7   | 3 → 3   | 29 → 30   | 33.3% → 34.0% |       0 |
+| `BPxmB7N6730z` | 23 → 23   | 22 → 22 | 23 → 21 | 48 → 47   | 28.3% → 28.6% |       0 |
+| `DaYp6kvE9mGv` | 22 → 22   | 8 → 8   | 0 → 0   | 43 → 41   | 25.0% → 25.3% |       0 |
+| `Rz8kumo1cC9R` | 34 → 35   | 3 → 1   | 2 → 0   | 22 → 23   | 53.3% → 55.6% |       0 |
+| All            | 226 → 226 | 91 → 87 | 76 → 69 | 270 → 266 | 35.9% → 36.1% |       3 |

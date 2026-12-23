@@ -26,8 +26,14 @@ it("skips repeated symbols on sung lines and across instrumental rows", () => {
   const a = sheet("[D][D]\n[A]\n[A]Sing\n[A]Again");
   const b = sheet("[D][A][A]\n[A]Sing\nAgain");
   expect(compare(a, b, {}).passages).toEqual([]);
+  // Only one sheet writes the held chord again when the singing starts.
   const c = sheet("[D][A]\nSing\n[A]Again");
-  expect(compare(a, c, {}).passages.map((p) => p.index)).toEqual([0, 1]);
+  expect(compare(a, c, {}).passages).toEqual([]);
+  const late = sheet("[D]\n[A]Sing\nAgain");
+  expect(compare(a, late, {}).passages.map((p) => [p.sung, p.index])).toEqual([
+    [false, 0],
+    [true, 0],
+  ]);
 });
 it("compares changes under each rule and displays the original notation", () => {
   const { passages } = compare(

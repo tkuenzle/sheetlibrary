@@ -1,4 +1,5 @@
 import { type ChordSheet, type ChordSymbol, pitchOf } from "chordsheet";
+import { linesOf } from "../../harness/audio-model";
 
 export type Rule = "exact" | "simplified";
 
@@ -21,60 +22,49 @@ export function symbol(chord: ChordSymbol, rule: Rule) {
 }
 
 // Keep original chord indices for the guesses and the unedited comparison.
-// Each sheet starts afresh at its section boundaries. Also respect the
-// reviewed boundaries when an importer has joined sections or missed a break.
+// A held chord counts once, even across breaks and sections. Start afresh
+// after a skipped passage, also where the importer missed its boundaries.
+// When only sung lines are judged, a break is a skipped passage too.
 export function repeats(
   reference: ChordSheet,
   imported: ChordSheet,
   rule: Rule,
   omitted = new Set<number>(),
   excluded = new Set<number>(),
+  sungOnly = false,
 ) {
   const restart = new Set<number>(); // Sung occurrences in the supplied input.
-  let row = 0,
-    sung = 0;
-  for (const section of reference.sections) {
-    restart.add(sung);
-    for (const line of section.lines) {
-      const n = row++;
-      if (!line.text.trim() || omitted.has(n)) {
-        restart.add(sung);
-        continue;
-      }
-      if (excluded.has(n)) {
-        restart.add(sung);
-        restart.add(sung + 1);
-      }
-      sung++;
-    }
+  let sung = 0;
+  for (const [n, line] of linesOf(reference).entries()) {
+    const isSung = Boolean(line.text.trim());
+    if (omitted.has(n) || excluded.has(n) || (sungOnly && !isSung))
+      restart.add(sung);
+    if (!isSung || omitted.has(n)) continue;
+    sung++;
+    if (excluded.has(n)) restart.add(sung);
   }
 
   function scan(sheet: ChordSheet, skip?: Set<number>) {
     const repeated = new Set<number>();
     let index = 0,
-      occurrence = 0,
-      lineNumber = 0;
-    for (const section of sheet.sections) {
-      let previous: string | undefined;
-      let singing = false;
-      for (const line of section.lines) {
-        if (skip?.has(lineNumber++)) {
-          index += line.chords.length;
-          previous = undefined;
-          continue;
-        }
-        const isSung = Boolean(line.text.trim());
-        if (singing !== isSung || (isSung && restart.has(occurrence)))
-          previous = undefined;
-        singing = isSung;
-        if (isSung) occurrence++;
-        for (const chord of line.chords) {
-          const name = symbol(chord, rule);
-          if (name === previous) repeated.add(index);
-          previous = name;
-          index++;
-        }
+      occurrence = 0;
+    let previous: string | undefined;
+    for (const [n, line] of linesOf(sheet).entries()) {
+      if (skip?.has(n)) {
+        index += line.chords.length;
+        previous = undefined;
+        continue;
       }
+      const isSung = Boolean(line.text.trim());
+      if (isSung ? restart.has(occurrence) : sungOnly) previous = undefined;
+      if (isSung) occurrence++;
+      for (const chord of line.chords) {
+        const name = symbol(chord, rule);
+        if (name === previous) repeated.add(index);
+        previous = name;
+        index++;
+      }
+      if (sungOnly && !isSung) previous = undefined;
     }
     return repeated;
   }

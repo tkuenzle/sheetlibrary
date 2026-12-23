@@ -84,6 +84,46 @@ it("charges repeated highlights to effort and keeps the next change's alternativ
     offered: 1,
   });
 });
+it("does not treat a chord that crossed a break as a mistake", () => {
+  const ref = seed(
+    "abcdefghijkl",
+    readPhotoAnswer("[C]Sing [G]it\n[F]").content,
+    "tuning",
+  );
+  const { counts, predictions } = score(
+    ref,
+    "complete",
+    {
+      seconds: 1,
+      cues: {},
+      syllables: [[0, 5]],
+      answer: {
+        text: "[C]Sing it\n[G][F]",
+        key: { tonic: "C", minor: false },
+        escapes: {},
+        guesses: ["C", "G", "F"].map((name) => [
+          [name, 0.4],
+          ["A", 0.2],
+          ["D", 0.1],
+        ]),
+      },
+    },
+    "exact",
+    0.62,
+  );
+  expect(predictions.map((p) => p.error)).toEqual([false, false, false]);
+  expect(counts).toMatchObject({
+    crossed: 1,
+    rightSung: 2,
+    rightInstrumental: 1,
+    recognized: 2,
+    exact: 1,
+    near: 1,
+    referenceSung: 2,
+    importedSung: 1,
+    hits: 1,
+  });
+});
 it("checks guesses before and after the app threshold, including equality", () => {
   const { counts, predictions } = example();
   expect(counts).toMatchObject({

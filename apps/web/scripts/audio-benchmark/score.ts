@@ -21,15 +21,20 @@ export function placement(pairs: Pair[]) {
     near = 0,
     referenceSung = 0,
     importedSung = 0,
-    hits = 0;
+    hits = 0,
+    crossed = 0;
   const spots = new Map<string, number>();
   for (const { want, got } of pairs) {
     if (want?.sung) referenceSung++;
     if (got?.sung) importedSung++;
-    if (want?.sung && got?.sung && want.name === got.name) {
+    if (want && got && want.sung !== got.sung) crossed++;
+    if (want?.sung && want.name === got?.name) {
       recognized++;
-      if (want.line === got.line && want.at === got.at) exact++;
-      if (Math.abs(want.syllable - got.syllable) <= 1) near++;
+      // A change that landed in a break has no syllable to compare.
+      if (got.sung) {
+        if (want.line === got.line && want.at === got.at) exact++;
+        if (Math.abs(want.syllable - got.syllable) <= 1) near++;
+      }
     }
     for (const change of [want, got]) {
       if (!change?.sung) continue;
@@ -40,7 +45,15 @@ export function placement(pairs: Pair[]) {
       spots.set(key, count + delta);
     }
   }
-  return { recognized, exact, near, referenceSung, importedSung, hits };
+  return {
+    recognized,
+    exact,
+    near,
+    referenceSung,
+    importedSung,
+    hits,
+    crossed,
+  };
 }
 
 export function placementRates(c: ReturnType<typeof placement>) {
