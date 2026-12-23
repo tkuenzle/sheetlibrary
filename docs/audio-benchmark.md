@@ -132,3 +132,46 @@ Both scores skipped 29 reference symbols and one imported symbol across `9b8uakl
 Seven recordings had omissions. On the same 263 retained sung changes, the complete inputs yielded 139 correctly placed simplified chords out of 231 imported changes. The shorter inputs yielded 128 out of 477. Simplified F1 fell from 56.3% to 34.6%. Exact F1 fell from 41.8% to 25.7%.
 
 The 17 jobs took 1,911 seconds of processing and 2,131 seconds elapsed in total. Estimated processing cost was $0.56. These recordings form the tuning set. Use fresh recordings to measure how well changes generalize.
+
+## Recordings between semitones (#217), 2026-12-22
+
+The old estimator measured fractions of a third of a semitone. The pitch shift read them as fractions of a semitone. After fixing the units, we compared the keys before and after aligning the corrected tracks to the original mix. The table shows semitones above the reviewed key.
+
+| Tuning and chord selection | `UUQemVkVs0Ca` | `Rz8kumo1cC9R` |
+| -------------------------- | -------------: | -------------: |
+| Original import            |             +1 |             +1 |
+| Units fixed, aligned       |             +1 |             +1 |
+| Units fixed, unaligned     |              0 |             +1 |
+| Longer window, aligned     |             +1 |             +1 |
+| Longer window, unaligned   |              0 |              0 |
+| Bass corrected too         |              0 |              0 |
+
+With the default window, the two offsets were +47 and −50 cents. The second estimate put the recording at the midpoint, which rounds up. With an 8,192-sample window padded to 16,384 samples, the estimates were +47 and +49 cents. Aligning to the original mix moved both up again. Correcting the bass left both keys unchanged.
+
+Generated chords exposed a rounding error at the midpoint. Librosa returns the lower edge of each one-cent interval, so a pitch exactly 50 cents sharp could read as +49. Centering the intervals on whole cents gave the expected semitone for all 312 generated chords across two octaves, including exact ties.
+
+The pitch-shifted run used those centered intervals, with offsets of +48 and +49 cents for the pair and −3 to +13 cents for the other eight. All ten fresh imports matched the reviewed keys. We used complete lyrics, the same reviewed sheets and scoring version 3 throughout. These are sung F1 scores pooled from counts.
+
+| Sheet or group | Simplified before | After | Exact before | After |
+| -------------- | ----------------: | ----: | -----------: | ----: |
+| `UUQemVkVs0Ca` |              0.0% | 73.9% |         0.0% | 69.6% |
+| `Rz8kumo1cC9R` |              0.0% | 49.5% |         0.0% | 49.5% |
+| Affected pair  |              0.0% | 57.3% |         0.0% | 55.9% |
+| Other eight    |             67.9% | 66.3% |        50.7% | 49.6% |
+| All ten        |             60.7% | 65.3% |        45.4% | 50.3% |
+
+The pair gained 41 simplified hits and 40 exact hits. The other eight lost ten simplified hits and seven exact hits despite keeping their keys. The largest drop was on `rReT3wMydSmf`: 79.1% to 70.4% simplified and 46.5% to 39.6% exact. The ten jobs took 1,141 seconds of processing at an estimated $0.34, excluding diagnostic runs.
+
+## Tuning the frequency analysis (#217), 2026-12-23
+
+We ran the same ten complete inputs again with the same tuning estimator, reviewed keys and version 3 scoring. This time we adjusted the frequencies of the constant-Q transform (CQT) for the mix, instrumental and band, leaving the audio untouched. Both runs matched all ten keys and produced identical line times.
+
+| Group         | Simplified, shifted audio | Simplified, tuned CQT | Exact, shifted audio | Exact, tuned CQT |
+| ------------- | ------------------------: | --------------------: | -------------------: | ---------------: |
+| Affected pair |                     57.3% |                 56.6% |                55.9% |            55.2% |
+| Other eight   |                     66.3% |                 67.1% |                49.6% |            50.2% |
+| All ten       |                     65.3% |                 65.9% |                50.3% |            50.8% |
+
+`UUQemVkVs0Ca` stayed at 73.9% simplified and 69.6% exact. `Rz8kumo1cC9R` kept all 24 hits but added two sung changes, lowering both scores from 49.5% to 48.5%. The other eight gained six simplified hits and five exact hits. They remained below the original baseline of 67.9% and 50.7%.
+
+Processing time fell from 208 to 198 seconds for the pair and from 933 to 877 seconds for the other eight. The total fell from 1,141 to 1,076 seconds ($0.34 to $0.32). We kept the tuned CQT. These are single runs on the tuning set; the size of the gains on fresh songs is unknown.

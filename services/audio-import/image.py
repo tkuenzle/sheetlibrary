@@ -88,7 +88,7 @@ ASRModel.restore_from('/german.nemo').cuda().eval()
 from beat_this.inference import File2Beats
 from src.models import load_model
 from src.utils import HParams
-from src.evaluation.utils.common import extract_song_features
+from librosa import cqt
 File2Beats(checkpoint_path='/final0.ckpt', device='cuda', dbn=False)
 load_model('/cm/checkpoints/btc_model_best.pth', 'BTC', HParams.load('/cm/config/ChordMini.yaml'), 'cuda')
 """,

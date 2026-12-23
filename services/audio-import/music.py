@@ -6,6 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
+TRACKS = {"mix": "song.mp3", "instrumental": "instrumental.wav", "band": "band.wav"}
+
 
 def beats(directory):
     from beat_this.inference import File2Beats
@@ -22,29 +24,47 @@ def beats(directory):
     )
 
 
-def tune(directory):
+def tuning_offset(audio, rate):
+    """Semitones from the nearest note, with ties measured from the higher one."""
     import librosa
-    import soundfile as sf
 
-    rate = 22050
-    for track in ("song.mp3", "band.wav", "instrumental.wav"):
-        audio, _ = librosa.load(directory / track, sr=rate, mono=True)
-        if track == "song.mp3":
-            tuning = librosa.estimate_tuning(
-                y=librosa.effects.harmonic(audio),
-                sr=rate,
-                bins_per_octave=36,
-            )
-        corrected = librosa.effects.pitch_shift(audio, sr=rate, n_steps=-tuning)
-        sf.write(directory / (track + ".tuned.wav"), corrected, rate)
+    # Librosa reports the lower edge of each one-cent bin. Move the frequency
+    # scale up half a cent so the bin for an exact tie straddles the midpoint.
+    cent = 0.01  # semitones
+    analysis_rate = rate * 2 ** (cent / 2 / 12)
+    # A longer window with zero padding resolves low notes near the midpoint.
+    offset = librosa.estimate_tuning(
+        y=librosa.effects.harmonic(audio),
+        sr=analysis_rate,
+        resolution=cent,
+        bins_per_octave=12,
+        win_length=8192,
+        hop_length=2048,
+        n_fft=16384,
+    )
+    return -0.5 if offset == 0.5 else offset
 
-    # The three octaves C1 to B3, using ChordMini's frame spacing.
-    bass, _ = librosa.load(directory / "bass.wav", sr=rate, mono=True)
-    notes = np.abs(
+
+def spectrum(audio, rate, hop, tuning, *, n_bins, bins_per_octave):
+    """Analyze the original audio on a frequency grid tuned to the mix."""
+    import librosa
+
+    return np.abs(
         librosa.cqt(
-            bass, sr=rate, hop_length=2048, fmin=librosa.note_to_hz("C1"), n_bins=36
+            audio,
+            sr=rate,
+            hop_length=hop,
+            fmin=librosa.note_to_hz("C1"),
+            n_bins=n_bins,
+            bins_per_octave=bins_per_octave,
+            # Librosa expects fractions of a bin. Our offset is in semitones.
+            tuning=tuning * (bins_per_octave / 12),
         )
     )
+
+
+def bass_features(audio, rate, hop, tuning):
+    notes = spectrum(audio, rate, hop, tuning, n_bins=36, bins_per_octave=12)
     chroma = notes.reshape(3, 12, -1).sum(0).T
     energy = chroma.sum(1, keepdims=True)
     return np.hstack([chroma / (energy + 1e-9), energy]).astype(np.float32)
@@ -72,36 +92,47 @@ def probabilities(model, features, mean, std):
 
 
 def chords(directory):
+    import librosa
+
     sys.path.insert(0, "/cm")
     from src.models import load_model
     from src.utils import HParams, idx2voca_chord
-    from src.evaluation.utils.common import extract_song_features
 
-    bass = tune(directory)
     config = HParams.load("/cm/config/ChordMini.yaml")
+    rate = config.mp3["song_hz"]
+    hop = config.feature["hop_length"]
+    mix, _ = librosa.load(directory / TRACKS["mix"], sr=rate)
+    tuning = tuning_offset(mix, rate)
+    bass, _ = librosa.load(directory / "bass.wav", sr=rate)
+    bass = bass_features(bass, rate, hop, tuning)
     model, mean, std = load_model(
         "/cm/checkpoints/btc_model_best.pth", "BTC", config, "cuda"
     )
     model.eval()
-    tracks = []
-    for name in (
-        "song.mp3",
-        "song.mp3.tuned.wav",
-        "instrumental.wav.tuned.wav",
-        "band.wav.tuned.wav",
-    ):
-        features, frame = extract_song_features(str(directory / name), config)
-        tracks.append(probabilities(model, features, mean, std))
+    tracks = {}
+    for name, source in TRACKS.items():
+        if name == "mix":
+            audio = mix
+        else:
+            audio, _ = librosa.load(directory / source, sr=rate)
+        # Match ChordMini's extract_song_features with a shared tuning offset.
+        magnitudes = spectrum(
+            audio,
+            rate,
+            hop,
+            tuning,
+            n_bins=config.feature["n_bins"],
+            bins_per_octave=config.feature["bins_per_octave"],
+        )
+        features = np.log(magnitudes + 1e-6).T.astype(np.float32)
+        tracks[name] = probabilities(model, features, mean, std)
     labels = idx2voca_chord()
     np.savez(
         directory / "evidence.npz",
         bass=bass,
-        frame=frame,
+        frame=hop / rate,
         labels=[labels[i] for i in range(170)],
-        reference=tracks[0],
-        mix=tracks[1],
-        instrumental=tracks[2],
-        band=tracks[3],
+        **tracks,
     )
 
 

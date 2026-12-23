@@ -7,6 +7,10 @@ source revision. Spleeter runs on CPU in its own environment; NeMo and
 the music tools share PyTorch 2.7.1.
 
 `just audio-test` runs the CPU tests from the repo root without Modal credentials.
+The generated chord and bass test also needs librosa. To include it, run
+`python -m unittest test_music` from this directory in a Python 3.11 environment
+with `requirements.txt`, `librosa==0.10.1`, `scipy==1.13.1`, `soundfile==0.13.1`
+and `setuptools<81`. It uses no model weights.
 
 ## Deployment and storage
 

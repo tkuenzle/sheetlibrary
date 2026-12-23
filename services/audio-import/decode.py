@@ -36,17 +36,9 @@ def vocabulary(labels):
 
 
 def combine(data):
-    # Near a half-semitone, listeners can disagree on which way to round.
-    # Use the untuned mix only to settle that question, never as a fourth vote.
+    # All three tracks already share the same tuning correction.
     mapping = vocabulary(data["labels"])
-    reference = (data["reference"] @ mapping)[:, :36].sum(0)
-    tracks = []
-    for name in ("mix", "instrumental", "band"):
-        track = data[name] @ mapping
-        total = track[:, :36].sum(0)
-        shift = max((-3, 0, 3), key=lambda n: np.roll(total, n) @ reference)
-        track[:, :36] = np.roll(track[:, :36], shift, axis=1)
-        tracks.append(track)
+    tracks = [data[name] @ mapping for name in ("mix", "instrumental", "band")]
     size = min(map(len, tracks))
     return np.mean([track[:size] for track in tracks], axis=0)
 
