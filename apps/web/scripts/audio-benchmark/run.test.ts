@@ -193,6 +193,34 @@ it("separates a short intro from a wrong verse chord by song and overall", async
     });
   }
 });
+it("reports changes that crossed a break by song and overall", async ({
+  onTestFinished,
+}) => {
+  const root = mkdtempSync(join(tmpdir(), "runs-"));
+  onTestFinished(() => {
+    rmSync(root, { recursive: true });
+  });
+  const ids = ["abcdefghijkl", "ABCDEFGHIJKM"];
+  for (const id of ids) {
+    const data = prepare(root, id);
+    data.save({
+      ...data.load(),
+      omit: [],
+      sheet: readPhotoAnswer("[G] [C]\n\nSing\n[D]Sing").content,
+    });
+  }
+  const { summary } = await run(root, ids, 0.62, () => Promise.resolve(answer));
+  for (const rule of ["simplified", "exact"] as const) {
+    const report = summary.groups[0]?.[rule];
+    expect(report?.songs.map((s) => s.metrics?.crossed)).toEqual([1, 1]);
+    expect(report?.overall).toMatchObject({
+      crossed: 2,
+      rightInstrumental: 2,
+      missingInstrumental: 2,
+      extra: 0,
+    });
+  }
+});
 it("compares matching versions and pools counts within each set and variant", async ({
   onTestFinished,
 }) => {
