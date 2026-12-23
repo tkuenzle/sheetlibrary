@@ -45,6 +45,13 @@ Within a sung or instrumental section, scoring and the review comparison SHALL c
 - **WHEN** the reference has C, G, F and the import gives C, D, F, Am
 - **THEN** D counts as one wrong chord and Am as one extra
 
+### Requirement: Sung and instrumental edits
+For both chord scores, the report SHALL show right, wrong, missing and extra changes separately for sung lines and instrumental passages, by song and overall.
+
+#### Scenario: A short intro and a wrong verse chord
+- **WHEN** the import misses two intro chords and names one verse chord wrongly
+- **THEN** the instrumental counts show two missing and the sung counts show one wrong
+
 ### Requirement: Placement on sung lines
 For correctly recognized sung changes the benchmark SHALL report the shares on the exact syllable and within one syllable, including exact matches. For both chord scores it SHALL also report precision, recall and F1 for changes with the right chord on the exact syllable, using all scored imported and reference sung changes.
 
@@ -93,6 +100,13 @@ The benchmark SHALL save the original scores and the version of the scoring rule
 #### Scenario: The scoring rules change
 - **WHEN** a saved run is scored again with new rules
 - **THEN** the new scores are reported and both original files stay unchanged
+
+### Requirement: Beat-level evidence
+Each successful job SHALL save the chord chosen for each beat, the bar lines and the time of each sung letter in the private run.
+
+#### Scenario: Check a passage later
+- **WHEN** a reviewer asks which heard changes an instrumental passage left out
+- **THEN** the saved run answers it without a new GPU job
 
 ### Requirement: Private recordings and results
 Recordings, lyrics, reviewed sheets, guesses and detailed results SHALL stay in the private dataset. Public summaries SHALL contain only measurements and identify songs by sheet ID.

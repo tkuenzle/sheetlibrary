@@ -60,16 +60,22 @@ def align(path, words):
     for word, span in zip(words, spans, strict=True):
         # Split multi-letter tokens evenly, preserving offsets in the original word.
         letters = [i for i, c in enumerate(word["text"]) if c.isalpha()]
-        times = []
+        times, ends = [], []
         for token in span.tokens:
             if token.text != nfa.BLANK_TOKEN:
                 count = len(token.text.lstrip("▁"))
-                times.extend(
+                starts = [
                     token.t_start + i * (token.t_end - token.t_start) / count
                     for i in range(count)
-                )
+                ]
+                if starts:
+                    times.extend(starts)
+                    ends.extend([*starts[1:], token.t_end])
         word.update(
-            t0=span.t_start, t1=span.t_end, chars=dict(zip(letters, times, strict=True))
+            t0=span.t_start,
+            t1=span.t_end,
+            chars=dict(zip(letters, times, strict=True)),
+            ends=dict(zip(letters, ends, strict=True)),
         )
 
 

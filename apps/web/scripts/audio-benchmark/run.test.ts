@@ -61,9 +61,23 @@ it("preserves inputs and guesses alongside a failed reading", async ({
   });
   const id = "abcdefghijkl";
   prepare(root, id);
+  const measured: Job = {
+    ...answer,
+    evidence: {
+      beats: [
+        [0, 1, null],
+        [1, 3, "C"],
+        [3, 4, "D"],
+      ],
+      downbeats: [1],
+      words: [
+        { line: 0, start: 0, t0: 1, t1: 2, chars: { 0: 1 }, ends: { 0: 2 } },
+      ],
+    },
+  };
   const submit = vi
     .fn<() => Promise<Job>>()
-    .mockResolvedValueOnce(answer)
+    .mockResolvedValueOnce(measured)
     .mockRejectedValueOnce(new Error("Private"));
   const { result } = await run(root, [id], 0.62, submit);
   expect(result.readings[0]?.cost).toBeCloseTo(0.0029392, 9);
@@ -74,6 +88,7 @@ it("preserves inputs and guesses alongside a failed reading", async ({
     cost: null,
   });
   expect(saved(root, result.date)).toEqual(result);
+  expect(saved(root, result.date).readings[0]?.job).toEqual(measured);
   expect(await playback(song(root, id), false)).toEqual(answer.cues);
   const original = song(root, id).load();
   const copies = comparisons(root, result.date);
@@ -105,7 +120,7 @@ it("preserves inputs and guesses alongside a failed reading", async ({
   expect(groups[0]?.exact.overall?.errorRecall).toBeNull();
   expect(groups[1]?.exact.overall).toBeNull();
   expect(JSON.stringify(groups)).not.toMatch(
-    /Private|Hidden|\bSing\b|guesses|lyrics|mp3|title|revision/i,
+    /Private|Hidden|\bSing\b|guesses|lyrics|mp3|title|revision|evidence|downbeats|chars/i,
   );
   expect(submit).toHaveBeenCalledTimes(2);
 });
@@ -138,6 +153,45 @@ it("reproduces the public summary from the saved run alone", async ({
   expect(json).not.toMatch(
     /Private|Hidden|\bSing\b|guesses|lyrics|mp3|title|revision/i,
   );
+});
+it("separates a short intro from a wrong verse chord by song and overall", async ({
+  onTestFinished,
+}) => {
+  const root = mkdtempSync(join(tmpdir(), "runs-"));
+  onTestFinished(() => {
+    rmSync(root, { recursive: true });
+  });
+  const ids = ["abcdefghijkl", "ABCDEFGHIJKM"];
+  for (const id of ids) {
+    const data = prepare(root, id);
+    data.save({
+      ...data.load(),
+      omit: [],
+      sheet: readPhotoAnswer("[G] [F]\n\n[C]Sing\n[A]Sing").content,
+    });
+  }
+  const { summary } = await run(root, ids, 0.62, () => Promise.resolve(answer));
+  for (const rule of ["simplified", "exact"] as const) {
+    const report = summary.groups[0]?.[rule];
+    expect(report?.songs[0]?.metrics).toMatchObject({
+      rightSung: 1,
+      wrongSung: 1,
+      missingSung: 0,
+      extraSung: 0,
+      rightInstrumental: 0,
+      wrongInstrumental: 0,
+      missingInstrumental: 2,
+      extraInstrumental: 0,
+    });
+    expect(report?.overall).toMatchObject({
+      right: 2,
+      wrong: 2,
+      missing: 4,
+      extra: 0,
+      wrongSung: 2,
+      missingInstrumental: 4,
+    });
+  }
 });
 it("compares matching versions and pools counts within each set and variant", async ({
   onTestFinished,

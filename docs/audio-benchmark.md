@@ -50,6 +50,8 @@ RUN_ID=2026-12-20T09-27-52.297Z
 pnpm --filter web audio-benchmark rescore ../sheetlibrary-dataset "$RUN_ID"
 ```
 
+New successful readings in `run.json` include `job.evidence`. All times are in seconds. `beats` lists `[start, end, chord]` before placement, with `null` for silence. `downbeats` marks bar starts. Each entry in `words` gives the zero-based line and word offset (`start`), the word's `t0` and `t1`, and letter starts (`chars`) and ends (`ends`) by offset within the word. Use these to check which changes fell in a break and which reached the sheet. Older runs still rescore without this evidence.
+
 Each completed run saves `summary.json` beside `run.json`. Its `groups` are the original report, including failures. `scoringVersion` identifies the rules that produced it. Bump `scoringVersion` in `report.ts` whenever a change can affect scores for saved answers. Commit both files and the reviewed `reference.json` files in the private dataset. Leave `playback.json` out of Git.
 
 Rescoring uses the saved inputs, answers and threshold with the current scoring rules. It prints the new report and leaves both files unchanged. Both commands group results by set and lyric variant. `delta` subtracts the latest earlier result for the same recording, reference and input variant. An overall delta needs a match for every scored song. `repeatDelta` subtracts the complete reading on the same retained lines. Rates are fractions, `editsPer100` is a count per hundred, and `null` means unavailable.
@@ -63,6 +65,7 @@ Compare the same recording in its reviewed key. Count changes in playing order, 
 - **Exact** matches root, suffix and bass by pitch and canonical spelling. F# and Gb agree. **Simplified** drops bass and extensions. G7 matches G, Am7 matches Am, and Bm7b5 matches Bdim. Major, minor, diminished, augmented and suspended forms stay distinct.
 - **Held chords** count once within a section, including across line breaks. D D A and D A A both give D A. Keep the first position for each change. A D that opens a verse still counts after an intro ending on D. Start again after a gap in the judged lines. D followed by D7 counts twice under exact scoring and once under simplified scoring. `repeatedReference` and `repeatedImported` count ignored copies separately from unsure passages.
 - **Edits per 100** = 100 × (wrong + missing + extra) / judged reference chords. Lower is better. Match in order with the fewest edits. Prefer the same position when two alignments cost the same. Each chord can match once.
+- **Sung and instrumental changes** split `right`, `wrong`, `missing` and `extra` for each song and overall under both rules. For example, `missingSung` plus `missingInstrumental` equals `missing`. The split uses the same matches as the totals, so earlier scores and scoring version 3 stay unchanged.
 - **Placement** uses correctly recognized sung changes only. Exact means the reviewed letter. Within one includes the same syllable and its neighbors, using Swiss German syllable breaks. There are no time labels to enter.
 - **Combined** counts a hit for a matching chord at the reviewed letter. Precision divides hits by imported sung changes, recall by reference sung changes. F1 is twice the hits divided by the sum of both counts. With two correct names, one a syllable late, and one extra, exact placement is 1/2, within one is 2/2, precision is 1/3, recall is 1/2 and F1 is 40%.
 - **Review effort** divides all highlighted chords by all imported chords, including repeated symbols and unsure passages. **Error recall** divides highlighted wrong or extra chords by all wrong or extra chords. Report the error rate separately among judged marked and unmarked chords. If five highlights among 20 chords catch three of four errors, effort is 25%, recall is 75%, and the two error rates are 3/5 and 1/15. Missing changes have no highlight. Misplaced chords count under placement.
@@ -175,3 +178,65 @@ We ran the same ten complete inputs again with the same tuning estimator, review
 `UUQemVkVs0Ca` stayed at 73.9% simplified and 69.6% exact. `Rz8kumo1cC9R` kept all 24 hits but added two sung changes, lowering both scores from 49.5% to 48.5%. The other eight gained six simplified hits and five exact hits. They remained below the original baseline of 67.9% and 50.7%.
 
 Processing time fell from 208 to 198 seconds for the pair and from 933 to 877 seconds for the other eight. The total fell from 1,141 to 1,076 seconds ($0.34 to $0.32). We kept the tuned CQT. These are single runs on the tuning set; the size of the gains on fresh songs is unknown.
+
+## Instrumental changes before placement changes (#219), 2026-12-23
+
+All 17 jobs in `2026-12-23T10-24-28.229Z` saved beat and letter times ($0.54). On the ten complete inputs, replaying the bar rule on those beats reproduced every instrumental symbol in order. The table uses simplified version 3 counts. **Written** counts changes after the bar rule. **Heard** counts all decoded changes overlapping the same word gaps at the reviewed position. A zero can mean no gap there. Break numbers count the sung lines before the break.
+
+| Sheet          | Passage  | Reviewed | Heard | Written | Missing |
+| -------------- | -------- | -------: | ----: | ------: | ------: |
+| `bB0NKlzuY6tc` | Intro    |        9 |     7 |       7 |       2 |
+| `bB0NKlzuY6tc` | Break 24 |       11 |     0 |       0 |      11 |
+| `UUQemVkVs0Ca` | Intro    |        2 |     0 |       0 |       2 |
+| `UUQemVkVs0Ca` | Break 5  |       12 |     0 |       0 |      12 |
+| `OjrfbVzess_1` | Intro    |       16 |    14 |       6 |      10 |
+| `OjrfbVzess_1` | Break 15 |       31 |     7 |       6 |      25 |
+| `rReT3wMydSmf` | Intro    |       17 |    13 |       8 |       9 |
+| `rReT3wMydSmf` | Outro    |        2 |     0 |       0 |       2 |
+| `xD6UeVo6tHdp` | Intro    |        3 |     3 |       2 |       1 |
+| `9b8uaklHI0HX` | Break 24 |       17 |    17 |      17 |       0 |
+| `9b8uaklHI0HX` | Outro    |        5 |     5 |       5 |       0 |
+| `-8NEizVEEBgz` | Intro    |        2 |     3 |       3 |       0 |
+| `-8NEizVEEBgz` | Break 8  |       10 |    10 |       8 |       3 |
+| `BPxmB7N6730z` | Intro    |        7 |     1 |       1 |       6 |
+| `BPxmB7N6730z` | Break 10 |       12 |    12 |       8 |       4 |
+| `Rz8kumo1cC9R` | Intro    |        3 |     6 |       4 |       0 |
+
+Of 87 missing changes, 27 were in four passages with no output at the reviewed position. In the other passages, removing bar selection alone cut misses from 60 to 40. Across the whole set that raised correct changes from 71 to 89, wrong from 1 to 3 and extra from 18 to 27. The remaining 40 misses include partial gaps and changes the decoder never picked. The references have no timestamps to separate those causes exactly.
+
+Letter times exposed a 16.48-second gap inside the last word of line 24 on `bB0NKlzuY6tc`. On `UUQemVkVs0Ca`, 43 of 45 letters came before a 21.80-second gap on line 5. The old rule put 8 changes before that line. All 12 decoded changes belong after it. Its 2.16-second intro still falls below the four-second threshold. On `OjrfbVzess_1`, gaps of 7.12, 13.36 and 11.36 seconds all belong between lines 15 and 16. The word times found only the middle one.
+
+## Instrumental changes after placement changes (#219), 2026-12-23
+
+All 17 jobs in `2026-12-23T11-04-06.243Z` succeeded ($0.54). The ten complete inputs had identical references, beat choices, bar lines and word and letter times in both runs. The import now finds gaps between letters and keeps each decoded change whose beats fall in a passage. A held chord counts once even across several gaps at the same place in the sheet.
+
+The table shows simplified version 3 instrumental counts and sung F1 before and after. Simplified instrumental edits fell from 106 to 56. Under exact scoring, right/wrong/missing/extra went from 62/10/87/19 to 95/26/38/16 and sung F1 rose from 50.8% to 51.3%.
+
+| Sheet          | Right    | Wrong | Missing | Extra   | Sung F1       |
+| -------------- | -------- | ----- | ------- | ------- | ------------- |
+| `bB0NKlzuY6tc` | 7 → 16   | 0 → 0 | 13 → 4  | 0 → 2   | 76.6% → 79.2% |
+| `UUQemVkVs0Ca` | 0 → 12   | 0 → 0 | 14 → 2  | 8 → 0   | 73.9% → 73.9% |
+| `OjrfbVzess_1` | 12 → 28  | 0 → 0 | 35 → 19 | 0 → 1   | 58.1% → 58.3% |
+| `rReT3wMydSmf` | 8 → 14   | 0 → 0 | 11 → 5  | 0 → 0   | 71.5% → 71.5% |
+| `xD6UeVo6tHdp` | 2 → 3    | 0 → 0 | 1 → 0   | 1 → 1   | 95.2% → 95.2% |
+| `9b8uaklHI0HX` | 22 → 22  | 0 → 0 | 0 → 0   | 0 → 0   | 86.0% → 86.0% |
+| `-8NEizVEEBgz` | 9 → 11   | 0 → 0 | 3 → 1   | 3 → 2   | 65.9% → 67.4% |
+| `BPxmB7N6730z` | 8 → 9    | 1 → 3 | 10 → 7  | 1 → 2   | 64.3% → 64.3% |
+| `DaYp6kvE9mGv` | 0 → 0    | 0 → 0 | 0 → 0   | 2 → 1   | 52.6% → 52.6% |
+| `Rz8kumo1cC9R` | 3 → 3    | 0 → 0 | 0 → 0   | 3 → 6   | 48.5% → 51.5% |
+| All ten        | 71 → 118 | 1 → 3 | 87 → 38 | 18 → 15 | 65.9% → 66.6% |
+
+Across the lines immediately before and after the six reviewed breaks, the import wrote 28 simplified changes, down from 45. Exact hits on the 38 reviewed changes fell from 25 to 22. Combined F1 rose from 60.2% to 66.7%. Each cell below gives hits / imported changes on that line.
+
+| Sheet          | Break after line | Preceding line | Following line |
+| -------------- | ---------------: | -------------- | -------------- |
+| `bB0NKlzuY6tc` |               24 | 4/12 → 3/3     | 3/3 → 3/3      |
+| `UUQemVkVs0Ca` |                5 | 2/4 → 2/4      | 1/1 → 1/1      |
+| `OjrfbVzess_1` |               15 | 3/6 → 2/2      | 3/7 → 2/3      |
+| `9b8uaklHI0HX` |               24 | 3/3 → 3/3      | 0/1 → 0/1      |
+| `-8NEizVEEBgz` |                8 | 1/2 → 1/2      | 1/1 → 1/1      |
+| `BPxmB7N6730z` |               10 | 1/1 → 1/1      | 3/4 → 3/4      |
+
+The nine chords on one syllable of `bB0NKlzuY6tc` and the two stacks of four on `OjrfbVzess_1` disappeared. Each stack had included one match at the reviewed letter. Both songs gained an unreviewed one-chord outro. The misplaced passage on `UUQemVkVs0Ca` moved to the reviewed position. That leaves seven passages without a matching reference, up from six.
+
+These are tuning results. Separately, across the seven inputs with missing repeats, simplified extra instrumental changes rose from 42 to 168. Gaps in the supplied lyrics can cover singing when a repeat is missing (#205).
