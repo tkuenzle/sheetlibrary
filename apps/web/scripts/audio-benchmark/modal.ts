@@ -7,8 +7,26 @@ import type { RecordingAnswer } from "../../app/audio/answer.server";
 import { lyrics, type Cues } from "../../harness/audio-model";
 import { read, type song, write } from "./dataset";
 
+interface Evidence {
+  beats: [start: number, end: number, chord: string | null][];
+  downbeats: number[];
+  words: {
+    line: number;
+    start: number;
+    t0: number;
+    t1: number;
+    chars: Record<string, number>;
+    ends: Record<string, number>;
+  }[];
+}
+
 export type Job = { seconds: number } & (
-  | { answer: RecordingAnswer; cues: Cues; syllables: number[][] }
+  | {
+      answer: RecordingAnswer;
+      cues: Cues;
+      syllables: number[][];
+      evidence?: Evidence; // Older saved jobs only have line times.
+    }
   | { error: "failed" }
 );
 

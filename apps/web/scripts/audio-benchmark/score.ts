@@ -98,9 +98,19 @@ export function score(
       });
     }
   }
+  const sung = edits(pairs.filter((p) => (p.want ?? p.got)?.sung));
+  const instrumental = edits(pairs.filter((p) => !(p.want ?? p.got)?.sung));
   return {
     counts: {
       ...edits(pairs),
+      rightSung: sung.right,
+      wrongSung: sung.wrong,
+      missingSung: sung.missing,
+      extraSung: sung.extra,
+      rightInstrumental: instrumental.right,
+      wrongInstrumental: instrumental.wrong,
+      missingInstrumental: instrumental.missing,
+      extraInstrumental: instrumental.extra,
       ...placement(pairs),
       skippedReference: skipped.want,
       skippedImported: skipped.got,
