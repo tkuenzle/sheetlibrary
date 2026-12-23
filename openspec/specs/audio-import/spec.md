@@ -45,6 +45,19 @@ The import SHALL pick a chord or no chord per beat, place a change during singin
 - **WHEN** a song in G changes to D on the second syllable of "Amazing"
 - **THEN** D sits on the "m" and the sheet has G set as its key
 
+### Requirement: Recordings between semitones
+Audio import SHALL round the recording's pitch to the nearest semitone in standard tuning, choosing the higher pitch at an exact tie. It SHALL apply the same correction to the sheet key, every chosen chord and both alternatives.
+
+#### Scenario: Either side of the midpoint
+- **WHEN** a C major recording is shifted sharp or flat by 45 cents
+- **THEN** both imports keep C major
+- **WHEN** the shift is 55 cents instead
+- **THEN** the sharp recording gives Db major and the flat recording gives B major
+
+#### Scenario: Exactly halfway
+- **WHEN** a D major recording is exactly 50 cents sharp, with a D chord and alternatives G and A at a change
+- **THEN** the sheet key is Eb major and the change reads Eb with alternatives Ab and Bb
+
 ### Requirement: Instrumental passages
 An intro, break or outro with chords and more than four seconds without singing SHALL form its own unlabeled section in playing order. It SHALL have chord-only lines with at most one chord per bar. Repeated passages SHALL be written out in full.
 
