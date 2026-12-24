@@ -47,4 +47,4 @@
 - [x] 7.2 Report added lines from the benchmark job. Leave them out of the chord scores and count them in the report. Check a saved run keeps its scores.
 - [x] 7.3 Update the hint in the dialog, its test and `docs/ui-text.md`.
 - [x] 7.4 Run the ten songs through the shipped job. Check it gives the same lines as the experiment.
-- [ ] 7.5 Try fresh songs on the preview.
+- [x] 7.5 Try fresh songs on the preview. Two imports got extra lines. #230 covers that.

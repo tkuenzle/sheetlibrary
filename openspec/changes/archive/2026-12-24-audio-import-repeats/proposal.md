@@ -18,7 +18,7 @@ When the lyrics leave out a repeat, audio import can put its chords on the wrong
 
 ### Out of scope
 
-Making lyrics optional and marking uncertain words in the editor. Word marking can follow separately. Correcting repeats sung with different words moves to #228.
+Making lyrics optional and marking uncertain words in the editor. Word marking can follow separately. Correcting repeats sung with different words moves to #228. Stopping the extra lines seen on new songs moves to #230.
 
 ## Capabilities
 

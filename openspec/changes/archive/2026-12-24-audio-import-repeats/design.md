@@ -36,7 +36,7 @@ Time each expanded text with the existing aligner before choosing and placing ch
 
 ## Risks / Trade-offs
 
-- The matcher was tuned on the ten songs it was measured on. Try fresh songs on the preview before merging.
+- The matcher was tuned on the ten songs it was measured on. Two test imports with new songs got extra lines. We ship it anyway and fix that in #230.
 - A copied line has the wrong words where the singer changes them. #228 covers that.
 
 - Identical choruses can make two insertion points sound the same. Check ambiguous matches against the recording and report how they affect the counts.

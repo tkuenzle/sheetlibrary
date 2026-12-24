@@ -100,7 +100,7 @@ The main gain on supplied lines was fewer misplaced chords. With flexible timing
 - **Timing can drift again.** Comparing the flexible matcher’s proposed starts with the final NeMo starts, 76 of 82 were within a second. One shifted by 26 seconds at the uncertain instrumental break. This measures agreement between the two steps, not accuracy by ear.
 - **Changed endings are easy to miss.** The method needs neighboring matches and copies words. A lone repeated line or a changed phrase can drop out. Even when another identical line fits, the recording may use a different first word.
 
-**The import now uses flexible matching when the lyrics have at least two sections.** Its 16 strict extras exceeded the limit of nine we had proposed. They were copies placed between other passes with the same words, so the finished lyrics had no extra lines. That matters more to the person importing than which copy they typed. Lyrics without section breaks stay as they are, because that is where complete lyrics gained lines. All ten songs were used for tuning, so expect weaker results on others.
+**The import now uses flexible matching when the lyrics have at least two sections.** Its 16 strict extras exceeded the limit of nine we had proposed. They were copies placed between other passes with the same words, so the finished lyrics had no extra lines. That matters more to the person importing than which copy they typed. Lyrics without section breaks stay as they are, because that is where complete lyrics gained lines. All ten songs were used for tuning. In two test imports with new songs, the import added extra lines (#230).
 
 ## Can we tell when the singer changes a word?
 
@@ -190,5 +190,6 @@ The seven jobs used 2,211 seconds of processing, about $0.65 at the benchmark ra
 
 ## What to try next
 
+- **#230:** Find out why new songs get extra lines and stop them, even if fewer repeats come back.
 - **#228:** Correct the copies where the singer changes the words. Test whether longer stretches of isolated vocals, or a text model comparing the transcripts of both passes, can suggest the change. Check each suggestion against unchanged repeats before editing a copy.
 - **#203:** The raw NeMo transcript made 1,334 word errors against 1,466 reviewed words (91.0%). Compare full-song transcription separately. The single-line clips cover different words and the whole-song Voxtral prompt already contained lyrics.
