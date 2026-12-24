@@ -1,5 +1,8 @@
 import { isSheetId } from "../photo-test-set/test-set";
+import { readRecording } from "../../app/audio/answer.server";
+import { linesOf } from "../../harness/audio-model";
 import { type Rule } from "./chords";
+import { recover } from "./repeats";
 import type { Run, Reading } from "./run";
 import {
   budgets,
@@ -144,6 +147,38 @@ function repeatDifference(short: Score[], full: Score[]) {
   };
 }
 
+// Lines the lyrics left out, whether the import brought them back or not.
+function restored(r: Reading) {
+  if ("error" in r.job) return null;
+  try {
+    const { content } = readRecording(r.job.answer, 0);
+    const sung = linesOf(content).filter((l) => l.text.trim());
+    const { counts, extra } = recover(
+      r.ref,
+      r.variant,
+      sung,
+      r.job.added ?? [],
+    );
+    const { exact, varied } = counts;
+    return {
+      restored: exact.recovered + varied.recovered,
+      missing: exact.missing + varied.missing,
+      extra,
+    };
+  } catch {
+    return null; // The error may contain lyrics.
+  }
+}
+
+function repeatedLines(group: Reading[]) {
+  const songs = group.map((r) => ({ sheetId: r.ref.id, lines: restored(r) }));
+  const overall = { restored: 0, missing: 0, extra: 0 };
+  for (const { lines } of songs)
+    for (const field of ["restored", "missing", "extra"] as const)
+      overall[field] += lines?.[field] ?? 0;
+  return { songs, overall };
+}
+
 export function report(run: Run, history: Iterable<Run> = []) {
   const previous = new Map<Reading, { run: Run; reading: Reading }>();
   for (const old of history) {
@@ -172,6 +207,7 @@ export function report(run: Run, history: Iterable<Run> = []) {
           set,
           variant,
           threshold: run.threshold,
+          repeats: repeatedLines(group),
           simplified: byRule(run, group, previous, "simplified"),
           exact: byRule(run, group, previous, "exact"),
         });

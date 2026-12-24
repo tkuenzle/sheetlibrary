@@ -155,7 +155,9 @@ export function AudioImportDialog({
             placeholder="Paste the lyrics here"
             required
           />
-          <p id={hint}>Write out repeats as they’re sung</p>
+          <p id={hint}>
+            Leave a blank line between sections, so missing repeats can be added
+          </p>
         </div>
         {progress && <RecordingProgress progress={progress} />}
         {error && (

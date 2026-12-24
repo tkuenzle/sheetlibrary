@@ -24,6 +24,7 @@ class MeasureTest(unittest.TestCase):
             if step == "lyrics":
                 words = [dict(timed[0], text="Sing"), dict(timed[1], text="it")]
                 (directory / "words.json").write_text(json.dumps(words))
+                (directory / "added.json").write_text("[]")
             if step == "beat":
                 (directory / "beats.json").write_text('{"downbeats":[1]}')
             if step == "placing":
@@ -36,10 +37,28 @@ class MeasureTest(unittest.TestCase):
             words=timed, downbeats=[1], beats=[[0, 1, None], [1, 2, "Db7"], [2, 3, "C"]]
         )
         self.assertEqual(
-            result, dict(answer=answer, cues={0: [2, 5]}, evidence=evidence, seconds=9)
+            result,
+            dict(answer=answer, added=[], cues={0: [2, 5]}, evidence=evidence, seconds=9),
         )
         self.assertEqual(process(b"audio", [], [], lambda _: None, run), answer)
         self.assertFalse(paths[0].exists())
+
+    def test_cues_follow_the_supplied_lines(self):
+        def run(step, directory):
+            if step == "lyrics":
+                words = [dict(line=i, text="La", t0=i, t1=i + 1) for i in range(4)]
+                (directory / "words.json").write_text(json.dumps(words))
+                (directory / "added.json").write_text("[1, 2]")
+            if step == "beat":
+                (directory / "beats.json").write_text('{"downbeats":[]}')
+            if step == "placing":
+                (directory / "choices.json").write_text("[]")
+                (directory / "answer.json").write_text("{}")
+
+        result = measure(FRAME * 100, "La\nLa", run, iter([0, 1]).__next__)
+        self.assertEqual(result["added"], [1, 2])
+        self.assertEqual(result["cues"], {0: [0, 1], 1: [3, 4]})
+        self.assertEqual([w["line"] for w in result["evidence"]["words"]], [0, 1, 2, 3])
 
     def test_failed(self):
         result = measure(b"bad", "Sing it", clock=iter([1, 3]).__next__)

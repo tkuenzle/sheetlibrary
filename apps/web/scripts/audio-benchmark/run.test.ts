@@ -14,6 +14,7 @@ import { playback, type Job } from "./modal";
 import { comparisons } from "./compare";
 import { run, saved } from "./run";
 import { report, scoringVersion } from "./report";
+import { repeatRun } from "./repeat-run";
 import { execFileSync } from "node:child_process";
 
 export function prepare(root: string, id: string) {
@@ -52,6 +53,99 @@ export const answer: Job = {
     ],
   },
 };
+it("rescores old and new repeat methods offline without printing private text", async ({
+  onTestFinished,
+}) => {
+  const root = mkdtempSync(join(tmpdir(), "repeat-run-"));
+  const date = "2026-12-23T11-04-06.243Z";
+  const id = "abcdefghijkl";
+  const dir = join(root, "audio", "repeats", date);
+  const ref = prepare(root, id).load();
+  const print = vi.spyOn(console, "log").mockImplementation(() => undefined);
+  onTestFinished(() => {
+    print.mockRestore();
+    rmSync(root, { recursive: true });
+  });
+  mkdirSync(dir, { recursive: true });
+  rmSync(join(root, "songs"), { recursive: true });
+  const attempt = { ...answer, added: [] };
+  const complete = {
+    current: attempt,
+    guided: attempt,
+    vocals: attempt,
+    free: attempt,
+  };
+  const inserted = { ...attempt, added: [1] };
+  const missing = {
+    current: {
+      ...attempt,
+      answer: {
+        ...answer.answer,
+        text: "[C]Sing",
+        guesses: answer.answer.guesses.slice(0, 1),
+      },
+    },
+    guided: inserted,
+    vocals: inserted,
+    free: inserted,
+  };
+  write(join(dir, `${id}.json`), {
+    ref,
+    result: {
+      seconds: 12,
+      shared: 8,
+      syllables: answer.syllables,
+      transcript: [[0, "Private", 1]],
+      attempts: { complete, missing },
+    },
+  });
+  await repeatRun(root, [date], true);
+  const output = String(print.mock.calls[0]?.[0]);
+  expect(output).not.toMatch(
+    /Private|Hidden|\bSing\b|guesses|title|transcript"/i,
+  );
+  const parsed = JSON.parse(output) as { readings: unknown[] };
+  expect(parsed.readings).toHaveLength(8);
+  expect(parsed.readings[4]).toMatchObject({
+    counts: { exact: { missing: 1 } },
+  });
+  expect(parsed.readings[5]).toMatchObject({
+    counts: { exact: { recovered: 1 } },
+  });
+  write(join(dir, `${id}.json`), {
+    ref,
+    result: {
+      seconds: 12,
+      shared: 8,
+      syllables: answer.syllables,
+      transcript: [[0, "Private", 1]],
+      attempts: {
+        complete: { ...complete, grouped: attempt, warped: attempt },
+        missing: { ...missing, grouped: missing.current, warped: inserted },
+      },
+    },
+  });
+  await repeatRun(root, [date], true);
+  const next = String(print.mock.calls[1]?.[0]);
+  expect(next).not.toMatch(
+    /Private|Hidden|\bSing\b|guesses|title|transcript"/i,
+  );
+  const latest = JSON.parse(next) as { readings: unknown[] };
+  expect(latest.readings).toHaveLength(12);
+  expect(latest.readings.slice(-2)).toMatchObject([
+    {
+      method: "grouped",
+      passages: { missed: 1 },
+      text: { missing: 1, extra: 0 },
+    },
+    {
+      method: "warped",
+      passages: { whole: 1 },
+      text: { missing: 0, extra: 0 },
+    },
+  ]);
+});
+
 it("preserves inputs and guesses alongside a failed reading", async ({
   onTestFinished,
 }) => {

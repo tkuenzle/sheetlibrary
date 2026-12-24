@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import { readPhotoAnswer } from "chordsheet";
 import { seed } from "../../harness/audio-model";
+import { report } from "./report";
+import { rates } from "./run";
 import { budgets, highlights, score, type Prediction } from "./score";
 
 function example() {
@@ -179,4 +181,59 @@ it("keeps ties together, never exceeding the budget", () => {
   expect(sweep.map((b) => b.marked)).toEqual([1, 3, 4, 5, 6]);
   expect(sweep.map((b) => b.caught)).toEqual([1, 3, 3, 3, 3]);
   expect(budgets([])[0]?.recall).toBeNull();
+});
+
+it("scores the supplied lines and their guesses without an added repeat", () => {
+  const ref = seed(
+    "abcdefghijkl",
+    readPhotoAnswer("[C]Sing\n\n[G]Too\n\n[D]Sing\n\n[A]End").content,
+    "tuning",
+  );
+  ref.omit = [2];
+  const guess = (name: string, p: number) =>
+    [
+      [name, p],
+      ["E", 0.1],
+      ["F", 0.05],
+    ] as [[string, number], [string, number], [string, number]];
+  const job = {
+    seconds: 1,
+    cues: {},
+    added: [2],
+    syllables: [[0], [0], [0]],
+    answer: {
+      text: "[C]Sing\n\n[G]Too\n\n[B]Sing\n\n[A]End",
+      key: { tonic: "C", minor: false },
+      escapes: {},
+      guesses: [
+        guess("C", 0.9),
+        guess("G", 0.8),
+        guess("B", 0.2),
+        guess("A", 0.7),
+      ],
+    },
+  };
+  const { counts, predictions } = score(ref, "missing", job, "exact", 0.62);
+  expect(counts).toMatchObject({ right: 3, wrong: 0, missing: 0, extra: 0 });
+  expect(predictions.map((p) => p.likelihood)).toEqual([0.9, 0.8, 0.7]);
+  const reading = {
+    ref,
+    version: "1",
+    input: "",
+    variant: "missing" as const,
+    elapsed: 1,
+    cost: 1,
+    job,
+  };
+  const run = {
+    date: "",
+    revision: "",
+    threshold: 0.62,
+    rates,
+    readings: [reading],
+  };
+  expect(report(run)[0]).toMatchObject({
+    repeats: { overall: { restored: 1, missing: 0, extra: 0 } },
+    exact: { failures: 0 },
+  });
 });

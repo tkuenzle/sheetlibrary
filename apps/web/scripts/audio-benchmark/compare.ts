@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { keepChord, type ChordSheet, type Line } from "chordsheet";
-import { readRecording } from "../../app/audio/answer.server";
 import {
   checkReference,
   linesOf,
@@ -13,6 +12,7 @@ import {
 import { repeats, symbol, type Rule } from "./chords";
 import { read, song, write } from "./dataset";
 import { saved } from "./run";
+import { suppliedLines } from "./supplied";
 
 // Group instrumental rows by the sung lines on either side. An empty gap
 // still matters when just one sheet includes an intro, break or outro.
@@ -115,7 +115,7 @@ export function comparisons(root: string, date: string) {
     if (variant !== "complete" || !("answer" in job)) return [];
     const { mp3 } = song(root, ref.id);
     const file = join(directory, `${ref.id}.json`);
-    const { content } = readRecording(job.answer, run.threshold);
+    const { content } = suppliedLines(job, run.threshold);
     const comparison = compare(ref.sheet, content, job.cues, ref.unsure);
     return [
       {

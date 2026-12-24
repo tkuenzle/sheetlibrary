@@ -15,8 +15,12 @@ web = (
     .add_local_file("jobs.py", "/audio/jobs.py")
     .add_local_file("recording.py", "/audio/recording.py")
 )
-gpu = image.add_local_python_source("image").add_local_dir(
-    ".", remote_path="/audio", ignore=["__pycache__", "test_*", "*.json"]
+gpu = (
+    image.pip_install("mutagen==1.47.0")
+    .add_local_python_source("image")
+    .add_local_dir(
+        ".", remote_path="/audio", ignore=["__pycache__", "test_*", "*.json"]
+    )
 )
 
 

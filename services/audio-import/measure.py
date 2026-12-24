@@ -12,6 +12,7 @@ def measure(audio, text, run=run_step, clock=monotonic):
 
     start = clock()
     cues = {}
+    added = []
     evidence = {}
     try:
         details(audio)
@@ -21,10 +22,15 @@ def measure(audio, text, run=run_step, clock=monotonic):
             run(step, directory)
             if step == "lyrics":
                 timed = json.loads((directory / "words.json").read_text())
+                added.extend(json.loads((directory / "added.json").read_text()))
                 for word in timed:
-                    cue = cues.setdefault(word["line"], [word["t0"], word["t1"]])
-                    cue[1] = word["t1"]
                     del word["text"]
+                    if word["line"] in added:
+                        continue
+                    # Number cues by supplied line, as playback expects.
+                    line = word["line"] - sum(n < word["line"] for n in added)
+                    cue = cues.setdefault(line, [word["t0"], word["t1"]])
+                    cue[1] = word["t1"]
                 evidence["words"] = timed
             elif step == "beat":
                 rhythm = json.loads((directory / "beats.json").read_text())
@@ -33,7 +39,9 @@ def measure(audio, text, run=run_step, clock=monotonic):
                 evidence["beats"] = json.loads((directory / "choices.json").read_text())
 
         answer = process(audio, lines, words(lines), lambda _: None, capture)
-        return dict(answer=answer, cues=cues, evidence=evidence, seconds=clock() - start)
+        return dict(
+            answer=answer, added=added, cues=cues, evidence=evidence, seconds=clock() - start
+        )
     except Exception:
         # Never forward exceptions containing lyrics or tags.
         return dict(error="failed", seconds=clock() - start)

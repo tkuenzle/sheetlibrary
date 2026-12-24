@@ -21,6 +21,9 @@ async function open(page: Page, name = "song.mp3") {
     buffer: Buffer.from("fake recording"),
   });
   await expect(submit).toBeDisabled();
+  await expect(dialog.getByLabel("Lyrics")).toHaveAccessibleDescription(
+    "Leave a blank line between sections, so missing repeats can be added",
+  );
   await dialog.getByLabel("Lyrics").fill(lyrics);
   await submit.click();
   return { dialog, submit };
