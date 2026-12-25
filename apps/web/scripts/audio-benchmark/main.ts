@@ -7,6 +7,10 @@ import { song } from "./dataset";
 import { playback } from "./modal";
 import { run, saved, summarize } from "./run";
 import { parseConfigFileTextToJson } from "typescript";
+import { readRecording } from "../../app/audio/answer.server";
+import { measureRepeats } from "./repeats";
+import { repeatRun } from "./repeat-run";
+import { listen } from "./repeat-review";
 
 function appThreshold() {
   const path = "wrangler.jsonc";
@@ -19,6 +23,35 @@ function appThreshold() {
 }
 
 export async function main(command: string, root: string, args: string[]) {
+  if (command === "repeat-review") {
+    listen(root, args);
+    return;
+  }
+  if (command === "repeats" || command === "repeat-rescore")
+    return repeatRun(root, args, command === "repeat-rescore");
+  if (command === "repeat-baseline") {
+    const { readings, threshold } = saved(root, args[0] ?? "");
+    const totals = { exact: 0, varied: 0 };
+    for (const { ref, variant, job, version } of readings) {
+      if (variant !== "missing") continue;
+      const full = readings.find(
+        (r) => r.version === version && r.variant === "complete",
+      )?.job;
+      if (!full || !("answer" in full) || !("answer" in job))
+        throw new Error("Incomplete baseline");
+      const { counts } = measureRepeats(
+        ref,
+        variant,
+        readRecording(job.answer, threshold).content,
+        [],
+        full.syllables,
+      );
+      totals.exact += counts.exact.missing;
+      totals.varied += counts.varied.missing;
+    }
+    console.log(JSON.stringify(totals));
+    return;
+  }
   if (command === "run" || command === "rescore") {
     if (command === "rescore" && args.length !== 1)
       throw new Error("Give one saved run ID");

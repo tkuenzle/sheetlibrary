@@ -12,7 +12,7 @@ import { evaluate, type Job } from "./modal";
 import { report, scoringVersion } from "./report";
 
 // USD / second, https://modal.com/pricing (2026-12-19).
-const rates = {
+export const rates = {
   l4: 0.000206,
   core: 0.0000131,
   gib: 0.00000222,

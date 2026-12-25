@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Listen to repeats · Sheet Library</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      padding: 24px 16px 64px;
+      max-width: 800px;
+      background: #f7f7f2;
+      color: #202f2a;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.6em;
+      letter-spacing: -0.03em;
+    }
+    h2 {
+      font-size: 1.15em;
+      margin-bottom: 4px;
+    }
+    p {
+      margin: 6px 0 14px;
+    }
+    small,
+    #count {
+      color: #476458;
+      font-weight: 600;
+    }
+    article {
+      background: white;
+      border: 1px solid #dbded7;
+      border-radius: 16px;
+      padding: 18px;
+      margin: 16px 0;
+    }
+    nav,
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    button,
+    select,
+    textarea {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid #afbbb2;
+      padding: 9px 12px;
+      border-radius: 10px;
+      max-width: 100%;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+    nav select {
+      flex: 1;
+      min-width: 12em;
+    }
+    audio,
+    textarea {
+      width: 100%;
+      display: block;
+      margin: 12px 0;
+    }
+    .primary {
+      background: #155a45;
+      color: white;
+      border-color: #155a45;
+      font-weight: 600;
+    }
+    li {
+      padding: 3px 0;
+    }
+    ol {
+      margin: 6px 0 16px;
+      padding-left: 2em;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    #comparisons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    #comparisons section {
+      overflow-wrap: anywhere;
+    }
+    label {
+      font-weight: 600;
+    }
+  </style>
+  <header>
+    <small>Sheet Library · Private listening review</small>
+    <h1>Check the repeats</h1>
+    <p id="count" role="status">Loading…</p>
+  </header>
+  <nav>
+    <button id="back">Previous</button
+    ><select aria-label="Passage" id="passage"></select
+    ><button id="next">Next</button>
+  </nav>
+  <article>
+    <small id="where"></small>
+    <h2 id="prompt"></h2>
+    <audio controls preload="metadata"></audio>
+    <div class="row">
+      <button class="primary" id="play">Play with context</button
+      ><button id="slow">Play at ¾ speed</button>
+    </div>
+    <h2>Reviewed lyrics</h2>
+    <ol id="review"></ol>
+    <details>
+      <summary>Compare methods</summary>
+      <p>
+        A dash means no match at this position. Nearby additions overlap the
+        passage in time but didn’t match here.
+      </p>
+      <div id="comparisons"></div>
+    </details>
+  </article>
+  <form>
+    <label for="verdict">Does the review match the recording?</label>
+    <p>
+      <select id="verdict" required>
+        <option value="">Choose a verdict</option>
+        <option value="agree">Yes</option>
+        <option value="disagree">No, correction below</option>
+        <option value="unsure">Unsure</option>
+      </select>
+    </p>
+    <textarea
+      rows="3"
+      id="comment"
+      aria-label="Listening notes"
+      placeholder="What words or repeat order did you hear?"
+    ></textarea>
+    <div class="row">
+      <button class="primary">Save and continue</button
+      ><small id="message" role="status"></small>
+    </div>
+  </form>
+  <script type="module">
+    const el = (id) => document.getElementById(id),
+      audio = document.querySelector("audio"),
+      select = el("passage");
+    const stops = await fetch("/stops").then((r) => r.json());
+    let index = 0,
+      until = Infinity,
+      dirty = false;
+    const time = (s) =>
+      Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+    const title = (s) =>
+      `${s.variation ? "Words" : "Repeat"} · ${s.id} · ${s.first}${s.last !== s.first ? "–" + s.last : ""}`;
+    function list(ol, values, first) {
+      ol.start = first;
+      ol.replaceChildren(
+        ...values.map((text) => {
+          const li = document.createElement("li");
+          li.textContent = text ?? "—";
+          return li;
+        }),
+      );
+    }
+    function move(n) {
+      if (dirty && !confirm("Discard unsaved notes?")) {
+        select.value = index;
+        return;
+      }
+      dirty = false;
+      index = n;
+      const stop = stops[n];
+      audio.pause();
+      until = Infinity;
+      audio.src = "/" + stop.id;
+      audio.currentTime = Math.max(0, stop.start - 2);
+      select.replaceChildren(
+        ...stops.map(
+          (s, i) => new Option(`${s.note ? "✓ " : ""}${i + 1}. ${title(s)}`, i),
+        ),
+      );
+      select.value = n;
+      el("count").textContent =
+        `${stops.filter((s) => s.note).length} of ${stops.length} saved · ${stops.filter((s) => s.variation).length} changed lines first, then repeat positions`;
+      el("where").textContent =
+        `${title(stop)} · ${time(stop.start)}–${time(stop.end)}`;
+      el("prompt").textContent = stop.variation
+        ? "Which words change on this pass?"
+        : "Are these lines sung here, in this order?";
+      el("back").disabled = !n;
+      el("next").disabled = n === stops.length - 1;
+      list(el("review"), stop.review, stop.first);
+      document.querySelector("details").open = false;
+      el("comparisons").replaceChildren(
+        ...stop.readings.map((r) => {
+          const section = document.createElement("section"),
+            heading = document.createElement("h2"),
+            ol = document.createElement("ol");
+          heading.textContent = {
+            guided: "Guided",
+            free: "Free transcription",
+            vocals: "Vocal matching",
+            grouped: "Fixed-speed passages",
+            warped: "Flexible passages",
+          }[r.name];
+          list(ol, r.matched, stop.first);
+          section.append(heading, ol);
+          if (r.nearby.length) {
+            const p = document.createElement("p");
+            p.textContent = "Nearby additions: " + r.nearby.join(" / ");
+            section.append(p);
+          }
+          return section;
+        }),
+      );
+      el("comment").value = stop.note?.comment ?? "";
+      el("verdict").value = stop.note?.verdict ?? "";
+      el("message").textContent = stop.note ? "Saved" : "";
+      window.scrollTo(0, 0);
+    }
+    function play(rate) {
+      audio.currentTime = Math.max(0, stops[index].start - 2);
+      until = stops[index].end + 2;
+      audio.playbackRate = rate;
+      audio.play().catch(() => {
+        el("message").textContent = "Could not play this recording.";
+      });
+    }
+    audio.ontimeupdate = () => {
+      if (audio.currentTime >= until) {
+        audio.pause();
+        until = Infinity;
+      }
+    };
+    el("play").onclick = () => play(1);
+    el("slow").onclick = () => play(0.75);
+    select.onchange = () => move(Number(select.value));
+    el("back").onclick = () => move(index - 1);
+    el("next").onclick = () => move(index + 1);
+    const form = document.querySelector("form");
+    form.oninput = () => {
+      dirty = true;
+      el("message").textContent = "Unsaved";
+    };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const i = index,
+        note = { verdict: el("verdict").value, comment: el("comment").value };
+      if (note.verdict === "disagree" && !note.comment.trim()) {
+        el("message").textContent = "Describe the correction first.";
+        return;
+      }
+      try {
+        const r = await fetch("/note/" + i, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(note),
+        });
+        if (!r.ok) throw Error();
+        stops[i].note = note;
+        if (i === index) {
+          dirty = false;
+          move(Math.min(i + 1, stops.length - 1));
+          el("message").textContent = `Saved passage ${i + 1}`;
+        }
+      } catch {
+        el("message").textContent = "Could not save. Try again.";
+      }
+    };
+    move(
+      Math.max(
+        0,
+        stops.findIndex((s) => !s.note),
+      ),
+    );
+  </script>
+</html>

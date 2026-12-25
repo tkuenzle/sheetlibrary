@@ -1,5 +1,4 @@
 import { readChord } from "chordsheet";
-import { readRecording } from "../../app/audio/answer.server";
 import {
   linesOf,
   type Reference,
@@ -8,6 +7,7 @@ import {
 import { edits, match, type Pair } from "./align";
 import { symbol, type Rule } from "./chords";
 import type { Job } from "./modal";
+import { suppliedLines } from "./supplied";
 
 export function ratio(n: number, d: number) {
   return d === 0 ? null : n / d;
@@ -81,8 +81,8 @@ export function score(
   threshold: number,
   retainedOnly = false,
 ) {
-  const { answer, syllables } = job;
-  const { content } = readRecording(answer, threshold);
+  const { syllables } = job;
+  const { content, guesses: all } = suppliedLines(job, threshold);
   const { pairs, skipped, repeated } = match(
     ref,
     content,
@@ -92,7 +92,7 @@ export function score(
     retainedOnly,
   );
   const chords = linesOf(content).flatMap((l) => l.chords);
-  const predictions: Prediction[] = answer.guesses.map(([chosen], index) => ({
+  const predictions: Prediction[] = all.map(([chosen], index) => ({
     likelihood: chosen[1],
     marked: chords[index]?.alternatives !== undefined,
     error: null,
@@ -101,7 +101,7 @@ export function score(
   for (const { want, got } of pairs) {
     if (!got) continue;
     const prediction = predictions[got.index];
-    const guesses = answer.guesses[got.index];
+    const guesses = all[got.index];
     if (!prediction || !guesses) throw new Error("Missing guess");
     prediction.error = got.name !== want?.name;
     if (want && prediction.error) {

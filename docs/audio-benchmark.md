@@ -58,6 +58,65 @@ Rescoring uses the saved inputs, answers and threshold with the current scoring 
 
 `seconds` measures processing in the L4 job, including CPU work with the GPU reserved. `elapsed` also covers starting Modal and transferring data. `usd` estimates processing cost using the [Modal rates](https://modal.com/pricing) saved with the run for an L4, four cores and 16 GiB of memory. It excludes startup, credits and transfers. Both chord scores describe the same jobs, so count the costs once.
 
+`repeats` counts lines the lyrics left out: `restored` by the import, still `missing`, and `extra` lines added elsewhere. Each line has to be added between the right supplied lines, so a copy placed among passes with the same words counts as both missing and extra even when the finished lyrics are right. `job.added` in `run.json` lists the added sung lines, counting from zero in the finished sheet. The chord scores, highlights and `compare` leave those lines out, so they judge the same supplied lines as older runs. `cues` are numbered by supplied line, `evidence.words` by finished line.
+
+## Repeat experiment (#205)
+
+Run `pnpm --filter web audio-benchmark repeats ../sheetlibrary-dataset 9b8uaklHI0HX` with the same Modal setup as above. Append other IDs to compare more songs. Each recording gets one paid job. It shares vocals, recognition scores, beats and chord evidence across inputs and methods. Save the run ID printed on stderr. `pnpm --filter web audio-benchmark repeat-rescore ../sheetlibrary-dataset RUN_ID` repeats the scoring offline. Keep `audio/repeats/<run ID>` private. It includes transcripts, reviews, guesses and playback times.
+
+Each output row covers one recording. `seconds` and `usd` at the top level cover the entire job. `shared` gives the seconds spent on shared audio analysis. Each reading estimates the time and cost of alignment, finding repeats and placing chords after that analysis. It includes the original alignment even when reused. Compare readings directly; adding them up would count work twice. `transcription` compares the raw words with the complete review before either input guides the result.
+
+`pnpm --filter web audio-benchmark repeat-baseline ../sheetlibrary-dataset 2026-12-23T11-04-06.243Z` checks the saved answers offline. Across the seven shorter inputs the original importer misses 88 lines that occur verbatim in the input and six with different wording.
+
+Match added lines in order between the same supplied lines. A pair can differ by up to half the longer line's characters after lowercasing and joining the words with spaces. Count unmatched omissions as missing and unmatched additions as extra. Report false additions on complete inputs separately.
+
+`passages` treats each consecutive run of omitted sung lines as one passage. Count it as `whole` if every line matched in that gap, `partial` if only some did and `missed` otherwise. Extra lines are counted separately. `text` checks the final lyrics independently of the chosen gaps. Match as many identical trimmed lines as possible in order. Report the remaining reviewed lines as `missing` and the remaining output lines as `extra`. A changed word costs a whole line in this check. Moving a copy between identical passes can leave the final text unchanged.
+
+New runs include `grouped` and `warped` alongside `current`, `guided`, `vocals` and `free`. Both passage methods require at least two consecutive matches in a supplied section. `grouped` compares each line at the original speed. `warped` allows local changes of speed. Earlier runs still rescore with just their original methods.
+
+On matched lines, count word insertions, deletions and substitutions separately for verbatim and varied repeats. Divide by reviewed words in each group. For chord placement, map letters through the text edits before checking the chord and its position against that pass. Report exact and simplified hits, imported and reviewed changes separately on recovered and supplied lines. Missed lines stay in the line counts.
+
+To listen to the [first comparison](audio-import-repeats.md), run:
+
+```sh
+pnpm --filter web audio-benchmark repeat-review ../sheetlibrary-dataset 2026-12-23T21-07-35.766Z 2026-12-23T21-10-42.812Z
+```
+
+Open the local URL. Check the six changed lines first, then the 13 omitted passages in singing order. Playback includes two seconds of context on either side. Expand the comparison to see where the methods disagree. **Save and continue** writes your verdict and notes under `audio/repeats/<run ID>/listening/` in the private dataset. This leaves the review and measured results intact. No GPU call is needed.
+
+### Compare known pairs
+
+From `services/audio-import`, point `DATASET` at the private checkout. The first command uses Modal. It sends each recording with omissions and pairs of start and end times. It skips saved results. The second command scores the saved pairs offline.
+
+```sh
+RUN=2026-12-24T06-00-32.098Z
+modal run --quiet --env main variation_job.py --dataset "$DATASET" --run-id "$RUN" --changed BPxmB7N6730z:18
+python3 variation_score.py "$DATASET/audio/repeats/$RUN"
+```
+
+For each omitted line, use the closest supplied wording in the same song. Break ties by choosing the first supplied occurrence. Both clips use the complete import’s line times. `--changed` marks the extra change found by ear, with a sheet ID and one-based sung line number. It leaves the original benchmark intact. Keep the pairs and scores in `differences-local/` private.
+
+For each song, take the 95th percentile (`p95`) and the highest score (`max`) among unchanged pairs in the other songs. Count a change only when its score exceeds the cutoff. `caught` counts changes flagged, `false` counts unchanged lines flagged and `noScore` counts pairs with no usable evidence. Missing scores never count as detections.
+
+Methods ending in `Peak` use the highest average difference over a short stretch of the alignment. `falseForAll` shows how many unchanged pairs scored at least as high as the lowest-scoring change. This last check uses all the answers and describes the trade-off on these songs alone.
+
+### Compare transcription on the mix and vocals
+
+Use the same `DATASET` and `RUN` after comparing known pairs. From `services/audio-import`:
+
+```sh
+modal run --quiet --env main listening_job.py::main --dataset "$DATASET" --run-id "$RUN"
+../../.venv/bin/python listening_score.py "$DATASET/audio/repeats/$RUN"
+```
+
+The first command runs the models on Modal. Add `--only SHEET_ID` for a pilot. Rerunning skips successful models and refuses to reuse a different request. Keep `transcripts/` private. It contains the requests, replies and chord placements. The second command runs offline. It reads `scoring/corrections.json` in the private run, keyed by sheet ID and one-based sung line number. Values are the full corrected lines. Use `{}` when there are no corrections. The scorer checks that the changes agree with the pair labels.
+
+For each pair, `flagged` counts changed lines where the two transcripts differ. `false` counts that disagreement on unchanged lines. For two-clip prompts, `SAME` keeps the supplied line. Otherwise compare the reply with that line. `correct` counts changed lines reproduced in full. `wrong` counts unchanged lines with a wrong second transcript, even if the first transcript made the same mistake. `errors` counts word edits on the second performance alone.
+
+`edges` tests a narrow edit to the copy. For a first or last word to change, at least two models must transcribe that word correctly in the source and agree on the new word in the repeat. `fewerErrors` and `moreErrors` sum the drops and increases in word errors per line compared with copying.
+
+For whole songs, match lines in order, once each. Ignore case and punctuation throughout this trial. `lostSupplied` checks the input lines separately. `variantsPresent` counts reviewed lines absent from the input that appear in the output, even in the wrong place. `timed` requires matching words and a start within one second of the complete import. `variantsTimed` checks that condition on changed lines alone for each Voxtral transcript. A failed alignment earns no timed matches.
+
 ## Reading the scores
 
 Compare the same recording in its reviewed key. Count changes in playing order, including instrumental chords in the gap where they occur. Skip unsure passages on both sides and report the two skipped counts. The missing-repeat comparison uses just the retained sung lines on both sides. An omitted chorus costs nothing; a misplaced chord in the next verse still counts.
@@ -320,3 +379,18 @@ Exact, missing repeats:
 | `DaYp6kvE9mGv` | 22 → 22   | 8 → 8   | 0 → 0   | 43 → 41   | 25.0% → 25.3% |       0 |
 | `Rz8kumo1cC9R` | 34 → 35   | 3 → 1   | 2 → 0   | 22 → 23   | 53.3% → 55.6% |       0 |
 | All            | 226 → 226 | 91 → 87 | 76 → 69 | 270 → 266 | 35.9% → 36.1% |       3 |
+
+## Missing repeats restored, 2026-12-24
+
+The import now adds repeats the lyrics leave out ([#205](audio-import-repeats.md)). We ran the same ten songs through the changed job (`2026-12-24T19-43-47.713Z`) and compared them with `2026-12-23T11-04-06.243Z`, both under scoring version 4. All 17 jobs succeeded in 1,872 seconds ($0.55). Every sheet matched the flexible passage trial.
+
+| Scores on supplied lines      | Before | After |
+| ----------------------------- | -----: | ----: |
+| Complete, simplified F1       |  67.7% | 67.7% |
+| Complete, exact F1            |  52.0% | 52.0% |
+| Shorter, simplified F1        |  47.5% | 62.8% |
+| Shorter, exact F1             |  36.1% | 49.0% |
+| Shorter, simplified edits/100 |   95.5 |  42.5 |
+| Shorter, exact edits/100      |  110.5 |  56.0 |
+
+No complete input gained a line. On the seven shorter inputs the import restored 66 of 94 lines in the right gap, with 16 extra. In the finished lyrics, 82 of the 94 lines are back and none is extra. Time per job rose by about 2%. The matcher was tuned on these songs, so this says little about new ones.

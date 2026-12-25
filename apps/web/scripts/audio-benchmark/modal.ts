@@ -23,7 +23,8 @@ interface Evidence {
 export type Job = { seconds: number } & (
   | {
       answer: RecordingAnswer;
-      cues: Cues;
+      added?: number[]; // Sung output lines the lyrics left out.
+      cues: Cues; // By supplied line.
       syllables: number[][];
       evidence?: Evidence; // Older saved jobs only have line times.
     }
@@ -31,6 +32,10 @@ export type Job = { seconds: number } & (
 );
 
 export async function evaluate(mp3: string, text: string): Promise<Job> {
+  return (await submit(mp3, text, false)) as Job;
+}
+
+export async function submit(mp3: string, text: string, repeats: boolean) {
   const work = mkdtempSync(join(tmpdir(), "audio-job-"));
   try {
     writeFileSync(join(work, "lyrics.txt"), text);
@@ -42,6 +47,7 @@ export async function evaluate(mp3: string, text: string): Promise<Job> {
         "--env",
         "main",
         "benchmark.py",
+        ...(repeats ? ["--repeats"] : []),
         "--recording",
         mp3,
         "--work",
@@ -49,7 +55,7 @@ export async function evaluate(mp3: string, text: string): Promise<Job> {
       ],
       { cwd: resolve("../../services/audio-import") },
     );
-    return read(join(work, "result.json")) as Job;
+    return read(join(work, "result.json"));
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

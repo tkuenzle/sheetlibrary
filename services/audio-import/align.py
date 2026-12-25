@@ -1,13 +1,19 @@
-"""Align supplied words to Spleeter vocals with NeMo's German Conformer."""
+"""Align supplied words to Spleeter vocals with NeMo's German Conformer.
+
+Add repeats the lyrics leave out along the way.
+"""
 
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import torch
 import torchaudio
 from nemo.collections.asr.models import ASRModel
 from nemo.collections.asr.parts.utils import aligner_utils as nfa
+from passages import restore
+from recognition import vocal_features
 
 RATE = 16000
 
@@ -29,7 +35,7 @@ def emissions(model, audio, stride):
     return torch.cat(frames).float().log_softmax(-1)
 
 
-def align(path, words):
+def listen(path):
     model = ASRModel.restore_from("/german.nemo").cuda().eval()
     audio, rate = torchaudio.load(path)
     audio = torchaudio.functional.resample(
@@ -37,6 +43,10 @@ def align(path, words):
     ).cuda()
     frame = model.cfg.preprocessor.window_stride * model.cfg.encoder.subsampling_factor
     scores = emissions(model, audio, round(frame * RATE))
+    return model, scores, frame
+
+
+def time_words(path, words, model, scores, frame):
     text = " ".join("".join(c for c in w["text"].lower() if c.isalpha()) for w in words)
     utterance = nfa.get_utt_obj(
         text, len(scores), model, audio_filepath=path, utt_id="song"
@@ -79,9 +89,23 @@ def align(path, words):
         )
 
 
+def align(path, lines, words):
+    model, scores, frame = listen(path)
+
+    def hear():
+        return SimpleNamespace(features=vocal_features(path, frame), frame=frame)
+
+    def time(tokens):
+        time_words(path, tokens, model, scores, frame)
+
+    time(words)
+    return restore(lines, words, hear, time)
+
+
 if __name__ == "__main__":
     directory = Path(sys.argv[1])
-    target = directory / "words.json"
-    words = json.loads(target.read_text())
-    align(str(directory / "vocals.wav"), words)
-    target.write_text(json.dumps(words))
+    names = ("lines.json", "words.json")
+    given = [json.loads((directory / name).read_text()) for name in names]
+    results = align(str(directory / "vocals.wav"), *given)
+    for name, value in zip((*names, "added.json"), results, strict=True):
+        (directory / name).write_text(json.dumps(value))
